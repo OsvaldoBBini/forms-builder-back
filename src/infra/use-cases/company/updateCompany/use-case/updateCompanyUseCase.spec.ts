@@ -4,11 +4,12 @@ import type { CompanyRepositoryInterface } from '../../../../domain/entities/com
 import type { CompanyDomainInterface, CompanyUpdateInput } from '../../../../domain/entities/company/company.js';
 
 describe('UpdateCompanyUseCase', () => {
-  const mockRepository: CompanyRepositoryInterface = {
+  const mockRepository = {
     putCompany: vi.fn(),
     getCompaniesByUserId: vi.fn(),
+    getCompanyByUserIdAndCompanyId: vi.fn(),
     updateCompany: vi.fn(),
-  };
+  } satisfies CompanyRepositoryInterface;
 
   const updateData: CompanyUpdateInput = {
     userId: 'user-1',
@@ -55,38 +56,12 @@ describe('UpdateCompanyUseCase', () => {
 
   it('updates company fields without changing another company default when isDefault is false', async () => {
     const company = { ...updateData, isDefault: false };
-    mockRepository.getCompaniesByUserId.mockResolvedValueOnce([
-      {
-        companyId: 'company-1',
-        userId: 'user-1',
-        companyName: 'Current default',
-        cnpj: '11111111000191',
-        role: 'owner',
-        isDefault: true,
-      },
-      {
-        companyId: 'company-2',
-        userId: 'user-1',
-        companyName: 'Old name',
-        cnpj: '33333333000193',
-        role: 'admin',
-        isDefault: false,
-      },
-    ]);
-
     await new UpdateCompanyUseCase(mockRepository).execute(company);
 
+    expect(mockRepository.getCompaniesByUserId).not.toHaveBeenCalled();
     expect(mockRepository.updateCompany).toHaveBeenCalledWith({
       ...company,
     });
-  });
-
-  it('rejects updates for a company not owned by the user', async () => {
-    mockRepository.getCompaniesByUserId.mockResolvedValueOnce([]);
-
-    await expect(new UpdateCompanyUseCase(mockRepository).execute(updateData))
-      .rejects.toThrow('Company not found');
-    expect(mockRepository.updateCompany).not.toHaveBeenCalled();
   });
 
   it('propagates repository errors', async () => {

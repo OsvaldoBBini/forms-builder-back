@@ -4,6 +4,7 @@ import { UpdateFormUseCase } from './index.js';
 describe('UpdateFormUseCase', () => {
   const mockFormsRepository = {
     getForms: vi.fn(),
+    getFormByCompanyIdAndFormId: vi.fn(),
     storeForm: vi.fn(),
     updateForm: vi.fn(),
   };

@@ -3,6 +3,7 @@ import { CustomerRepository } from '../repository/customerRepository.js';
 import { CreateCustomerUseCase } from './use-case/index.js';
 import { functionWrapper } from '../../../utils/functionWrapper.js';
 import { databaseGateway } from '../../../adapters/database/index.js';
+import { authorizeCompanyAccess } from '../../../utils/authorization/resourceAuthorization.js';
 
 const createCustomerSchema = z.object({
   email: z.email({message: 'Invalid email format.'}).nullable(),
@@ -13,6 +14,7 @@ const createCustomerSchema = z.object({
 
 export const handler = functionWrapper('createCustomer', async ({ event, logger }) => {
   const { companyId } = event.pathParameters || {};
+  const authorizedCompanyId = await authorizeCompanyAccess(event, companyId);
   const customerRepository = new CustomerRepository(databaseGateway);
   const createCustomerUseCase = new CreateCustomerUseCase(customerRepository);
 
@@ -25,7 +27,7 @@ export const handler = functionWrapper('createCustomer', async ({ event, logger 
 
   logger.info({ message: 'Input validation successful', email, fullName, cpf, phoneNumber });
 
-  const customer = await createCustomerUseCase.execute({ companyId: companyId!, email, cpf, phoneNumber, fullName });
+  const customer = await createCustomerUseCase.execute({ companyId: authorizedCompanyId, email, cpf, phoneNumber, fullName });
 
   return {
     statusCode: 201,

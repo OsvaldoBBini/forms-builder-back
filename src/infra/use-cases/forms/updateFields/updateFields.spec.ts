@@ -15,6 +15,14 @@ vi.mock('../../../adapters/fileStore', () => ({
   fileStoreGateway: mockFileStoreGateway,
 }));
 
+vi.mock('../../../utils/authorization/resourceAuthorization.js', () => ({
+  authorizeFormAccess: vi.fn(async (
+    _event: unknown,
+    companyId: string | undefined,
+    formId: string | undefined,
+  ) => ({ companyId: companyId ?? '', formId: formId ?? '' })),
+}));
+
 describe('updateFields handler', () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -32,6 +32,19 @@ export class FormsRepository implements FormRepositoryInterface {
     }
   }
 
+  async getFormByCompanyIdAndFormId(companyId: string, formId: string): Promise<FormDomainInterface | null> {
+    try {
+      const response = await this.dbGateway.get<FormPersistenceInterface>(
+        `COMPANY#${companyId}#FORMS`,
+        `FORM#${formId}`,
+      );
+
+      return response ? this.mapFormData(response) : null;
+    } catch (e) {
+      throw new DatabaseError(String(e));
+    }
+  }
+
   async storeForm(formData: FormInterface): Promise<void> {
     try {
       const item: FormPersistenceInterface = {

@@ -71,6 +71,39 @@ describe('CompanyRepository', () => {
     expect(mockDbGateway.query).toHaveBeenCalledWith({ partitionKey: `USER#${mockUserId}` });
   });
 
+  it('should get a company scoped to the user partition', async () => {
+    mockDbGateway.get.mockResolvedValueOnce({
+      PK: `USER#${mockUserId}`,
+      SK: 'COMPANY#company-123',
+      companyId: 'company-123',
+      userId: mockUserId,
+      companyName: 'Test Company',
+      role: 'user',
+      cnpj: '11111111000191',
+      isDefault: false,
+    });
+
+    const result = await repository.getCompanyByUserIdAndCompanyId(mockUserId, 'company-123');
+
+    expect(result).toEqual(expect.objectContaining({
+      userId: mockUserId,
+      companyId: 'company-123',
+      role: 'user',
+    }));
+    expect(mockDbGateway.get).toHaveBeenCalledWith(
+      `USER#${mockUserId}`,
+      'COMPANY#company-123',
+    );
+  });
+
+  it('should return null when the user does not have the company', async () => {
+    mockDbGateway.get.mockResolvedValueOnce(null);
+
+    const result = await repository.getCompanyByUserIdAndCompanyId(mockUserId, 'company-123');
+
+    expect(result).toBeNull();
+  });
+
   it('should return null when query result is empty', async () => {
     mockDbGateway.query.mockResolvedValueOnce([]);
 

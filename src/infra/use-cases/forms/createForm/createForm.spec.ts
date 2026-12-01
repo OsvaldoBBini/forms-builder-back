@@ -23,6 +23,10 @@ vi.mock('../../../adapters/fileStore', () => ({
   fileStoreGateway: mockFileStoreGateway,
 }));
 
+vi.mock('../../../utils/authorization/resourceAuthorization.js', () => ({
+  authorizeCompanyAccess: vi.fn(async (_event: unknown, companyId: string | undefined) => companyId ?? ''),
+}));
+
 describe('createForm handler', () => {
   beforeEach(() => {
     vi.clearAllMocks();

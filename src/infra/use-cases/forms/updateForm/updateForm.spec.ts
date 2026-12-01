@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { APIGatewayProxyEvent } from 'aws-lambda';
+import { RequestValidationError } from '../../../../errors/errorManager.js';
 import { handler } from './handler.js';
-import { missingCompanyIdMessage } from '../../../utils/missingCompanyIdMessage.js';
 
-const { mockFormsRepository, mockDatabaseGateway } = vi.hoisted(() => ({
+const { mockFormsRepository, mockDatabaseGateway, mockAuthorizeFormAccess } = vi.hoisted(() => ({
   mockFormsRepository: {
     getForms: vi.fn(),
     storeForm: vi.fn(),
@@ -15,6 +15,7 @@ const { mockFormsRepository, mockDatabaseGateway } = vi.hoisted(() => ({
     put: vi.fn(),
     update: vi.fn(),
   },
+  mockAuthorizeFormAccess: vi.fn(),
 }));
 
 vi.mock('../repository/formsRepository', () => ({
@@ -25,10 +26,27 @@ vi.mock('../../../adapters/database', () => ({
   databaseGateway: mockDatabaseGateway,
 }));
 
+vi.mock('../../../utils/authorization/resourceAuthorization.js', () => ({
+  authorizeFormAccess: mockAuthorizeFormAccess,
+}));
+
 describe('updateForm handler', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockFormsRepository.updateForm.mockResolvedValue(undefined);
+    mockAuthorizeFormAccess.mockImplementation(async (
+      _event: unknown,
+      companyId: string | undefined,
+      formId: string | undefined,
+    ) => {
+      if (!companyId) {
+        throw new RequestValidationError('companyId is required');
+      }
+      if (!formId) {
+        throw new RequestValidationError('formId is required');
+      }
+      return { companyId, formId };
+    });
   });
 
   it('should update only the form name', async () => {
@@ -67,7 +85,7 @@ describe('updateForm handler', () => {
     expect(mockFormsRepository.updateForm).not.toHaveBeenCalled();
   });
 
-  it('should return unauthorized when companyId is missing', async () => {
+  it('should return a validation error when companyId is missing', async () => {
     const event = {
       body: JSON.stringify({ formName: 'Updated Form' }),
       pathParameters: {
@@ -77,7 +95,8 @@ describe('updateForm handler', () => {
 
     const response = await handler(event);
 
-    expect(response).toEqual(missingCompanyIdMessage);
+    expect(response.statusCode).toBe(422);
+    expect(JSON.parse(response.body).data.message).toBe('companyId is required');
     expect(mockFormsRepository.updateForm).not.toHaveBeenCalled();
   });
 });

@@ -52,6 +52,38 @@ describe('FormsRepository', () => {
     expect(result).toBeUndefined();
   });
 
+  it('should get a form scoped to its company', async () => {
+    mockDbGateway.get.mockResolvedValueOnce({
+      PK: `COMPANY#${companyId}#FORMS`,
+      SK: 'FORM#form-123',
+      companyId,
+      formId: 'form-123',
+      formName: 'Lead Form',
+      createdAt: '2024-01-01T00:00:00.000Z',
+      fieldsAddress: `test-bucket/${companyId}/fields/form-123`,
+    });
+
+    const result = await repository.getFormByCompanyIdAndFormId(companyId, 'form-123');
+
+    expect(result).toEqual(expect.objectContaining({
+      companyId,
+      formId: 'form-123',
+      formName: 'Lead Form',
+    }));
+    expect(mockDbGateway.get).toHaveBeenCalledWith(
+      `COMPANY#${companyId}#FORMS`,
+      'FORM#form-123',
+    );
+  });
+
+  it('should return null when the form does not belong to the company', async () => {
+    mockDbGateway.get.mockResolvedValueOnce(null);
+
+    const result = await repository.getFormByCompanyIdAndFormId(companyId, 'other-form');
+
+    expect(result).toBeNull();
+  });
+
   it('should store the form payload in the database', async () => {
     const formData: FormInterface = {
       companyId,

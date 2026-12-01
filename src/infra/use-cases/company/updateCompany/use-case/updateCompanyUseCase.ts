@@ -9,16 +9,13 @@ export class UpdateCompanyUseCase {
   }
 
   async execute(updateData: CompanyUpdateInput): Promise<string> {
-    const companies = await this.companyRepository.getCompaniesByUserId(updateData.userId);
-    const company = companies?.find((item) => item.companyId === updateData.companyId);
-
-    if (!company) {
-      throw new Error('Company not found');
+    let currentDefaultCompany: CompanyDomainInterface | undefined;
+    if (updateData.isDefault) {
+      const companies = await this.companyRepository.getCompaniesByUserId(updateData.userId);
+      currentDefaultCompany = companies?.find(
+        (item) => item.isDefault && item.companyId !== updateData.companyId,
+      );
     }
-
-    const currentDefaultCompany = updateData.isDefault
-      ? companies?.find((item: CompanyDomainInterface) => item.isDefault && item.companyId !== updateData.companyId)
-      : undefined;
 
     const updateCommand = {
       ...updateData,

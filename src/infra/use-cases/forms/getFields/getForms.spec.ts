@@ -1,25 +1,43 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { APIGatewayProxyEvent } from 'aws-lambda';
-import { missingCompanyIdMessage } from '../../../utils/missingCompanyIdMessage.js';
+import { RequestValidationError } from '../../../../errors/errorManager.js';
 import { handler } from './handler.js';
 
-const { mockFileStoreGateway } = vi.hoisted(() => ({
+const { mockFileStoreGateway, mockAuthorizeFormAccess } = vi.hoisted(() => ({
   mockFileStoreGateway: {
     bucketName: 'test-bucket',
     getJsonFile: vi.fn(),
     storeJsonFile: vi.fn(),
     deleteFile: vi.fn(),
   },
+  mockAuthorizeFormAccess: vi.fn(),
 }));
 
 vi.mock('../../../adapters/fileStore', () => ({
   fileStoreGateway: mockFileStoreGateway,
 }));
 
+vi.mock('../../../utils/authorization/resourceAuthorization.js', () => ({
+  authorizeFormAccess: mockAuthorizeFormAccess,
+}));
+
 describe('getFields handler', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockFileStoreGateway.getJsonFile.mockReset();
+    mockAuthorizeFormAccess.mockImplementation(async (
+      _event: unknown,
+      companyId: string | undefined,
+      formId: string | undefined,
+    ) => {
+      if (!companyId) {
+        throw new RequestValidationError('companyId is required');
+      }
+      if (!formId) {
+        throw new RequestValidationError('formId is required');
+      }
+      return { companyId, formId };
+    });
   });
 
   it('should return form fields successfully', async () => {
@@ -54,7 +72,7 @@ describe('getFields handler', () => {
     );
   });
 
-  it('should return unauthorized when companyId is missing', async () => {
+  it('should return a validation error when companyId is missing', async () => {
     const event = {
       pathParameters: {
         formId: 'form-456',
@@ -63,10 +81,11 @@ describe('getFields handler', () => {
 
     const response = await handler(event);
 
-    expect(response).toEqual(missingCompanyIdMessage);
+    expect(response.statusCode).toBe(422);
+    expect(JSON.parse(response.body).data.message).toBe('companyId is required');
   });
 
-  it('should return bad request when formId is missing', async () => {
+  it('should return a validation error when formId is missing', async () => {
     const event = {
       pathParameters: {
         companyId: 'company-123',
@@ -76,7 +95,7 @@ describe('getFields handler', () => {
     const response = await handler(event);
     const responseBody = JSON.parse(response.body);
 
-    expect(response.statusCode).toBe(400);
-    expect(responseBody.message).toBe('Missing formId in path parameters');
+    expect(response.statusCode).toBe(422);
+    expect(responseBody.data.message).toBe('formId is required');
   });
 });

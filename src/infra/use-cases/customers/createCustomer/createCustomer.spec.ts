@@ -14,6 +14,10 @@ vi.mock('../repository/customerRepository', () => ({
   CustomerRepository: vi.fn().mockImplementation(() => mockCustomerRepository),
 }));
 
+vi.mock('../../../utils/authorization/resourceAuthorization.js', () => ({
+  authorizeCompanyAccess: vi.fn(async (_event: unknown, companyId: string | undefined) => companyId ?? ''),
+}));
+
 describe('createCustomer handler', () => {
   const mockCompanyId = 'company-123';
 

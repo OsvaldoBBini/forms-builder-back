@@ -1,17 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { APIGatewayProxyEvent } from 'aws-lambda';
+import { RequestValidationError } from '../../../../errors/errorManager.js';
 import { handler } from './handler.js';
 
-const { mockCustomerRepository } = vi.hoisted(() => ({
+const { mockCustomerRepository, mockAuthorizeCompanyAccess } = vi.hoisted(() => ({
   mockCustomerRepository: {
     getCustomers: vi.fn(),
     storeCustomer: vi.fn(),
     updateCustomer: vi.fn(),
   },
+  mockAuthorizeCompanyAccess: vi.fn(),
 }));
 
 vi.mock('../repository/customerRepository', () => ({
   CustomerRepository: vi.fn().mockImplementation(() => mockCustomerRepository),
+}));
+
+vi.mock('../../../utils/authorization/resourceAuthorization.js', () => ({
+  authorizeCompanyAccess: mockAuthorizeCompanyAccess,
 }));
 
 describe('getCustomers handler', () => {
@@ -20,6 +26,12 @@ describe('getCustomers handler', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCustomerRepository.getCustomers.mockReset();
+    mockAuthorizeCompanyAccess.mockImplementation(async (_event: unknown, companyId: string | undefined) => {
+      if (!companyId) {
+        throw new RequestValidationError('companyId is required');
+      }
+      return companyId;
+    });
   });
 
   it('should return all customers for a company successfully', async () => {
@@ -72,14 +84,14 @@ describe('getCustomers handler', () => {
     expect(mockCustomerRepository.getCustomers).toHaveBeenCalledWith(mockCompanyId);
   });
 
-  it('should return 401 when company ID is missing', async () => {
+  it('should return a validation error when company ID is missing', async () => {
     const event = { pathParameters: {} } as unknown as APIGatewayProxyEvent;
 
     const response = await handler(event);
     const responseBody = JSON.parse(response.body);
 
-    expect(response.statusCode).toBe(401);
-    expect(responseBody.data.message).toBe('Unauthorized: Missing company ID in path parameters.');
+    expect(response.statusCode).toBe(422);
+    expect(responseBody.data.message).toBe('companyId is required');
     expect(mockCustomerRepository.getCustomers).not.toHaveBeenCalled();
   });
 });

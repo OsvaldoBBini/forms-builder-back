@@ -1,22 +1,18 @@
 import { CustomerRepository } from '../repository/customerRepository.js';
 import { GetCustomersUseCase } from './use-case/index.js';
-import { missingCompanyIdMessage } from '../../../utils/missingCompanyIdMessage.js';
 import { functionWrapper } from '../../../utils/functionWrapper.js';
 import { databaseGateway } from '../../../adapters/database/index.js';
+import { authorizeCompanyAccess } from '../../../utils/authorization/resourceAuthorization.js';
 
 export const handler = functionWrapper('getCustomers', async ({ event, logger }) => {
   const { companyId } = event.pathParameters || {};
-
-  if (!companyId) {
-    return missingCompanyIdMessage;
-  }
-
+  const authorizedCompanyId = await authorizeCompanyAccess(event, companyId);
   const customerRepository = new CustomerRepository(databaseGateway);
   const getCustomersUseCase = new GetCustomersUseCase(customerRepository);
 
-  logger.info({ message: 'Fetching customers for company', companyId });
+  logger.info({ message: 'Fetching customers for company', companyId: authorizedCompanyId });
 
-  const customers = await getCustomersUseCase.execute({ companyId });
+  const customers = await getCustomersUseCase.execute({ companyId: authorizedCompanyId });
 
   return {
     statusCode: 200,

@@ -13,6 +13,10 @@ vi.mock('../repository/formsRepository', () => ({
   FormsRepository: vi.fn().mockImplementation(() => mockFormsRepository),
 }));
 
+vi.mock('../../../utils/authorization/resourceAuthorization.js', () => ({
+  authorizeCompanyAccess: vi.fn(async (_event: unknown, companyId: string | undefined) => companyId ?? ''),
+}));
+
 describe('getForms handler', () => {
   beforeEach(() => {
     vi.clearAllMocks();

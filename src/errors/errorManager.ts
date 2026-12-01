@@ -19,6 +19,27 @@ export class DatabaseError extends Error {
   }
 }
 
+export class RequestValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RequestValidationError';
+  }
+}
+
+export class AuthenticationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AuthenticationError';
+  }
+}
+
+export class ResourceNotFoundError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ResourceNotFoundError';
+  }
+}
+
 export class ErrorManager {
 
   private logger: Logger;
@@ -45,6 +66,18 @@ export class ErrorManager {
 
     if (e instanceof DatabaseError) {
       return this.throwError(400, 'A error hapened while trying to persist your data');
+    }
+
+    if (e instanceof RequestValidationError) {
+      return this.throwError(422, e.message);
+    }
+
+    if (e instanceof AuthenticationError) {
+      return this.throwError(401, e.message);
+    }
+
+    if (e instanceof ResourceNotFoundError) {
+      return this.throwError(404, e.message);
     }
 
     if (e instanceof NoSuchKey) {

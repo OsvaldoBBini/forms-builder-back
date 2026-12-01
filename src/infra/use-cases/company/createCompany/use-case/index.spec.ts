@@ -4,11 +4,12 @@ import { type CompanyRepositoryInterface } from '../../../../domain/entities/com
 import { type CompanyDomainInterface } from '../../../../domain/entities/company/company.js';
 
 describe('CreateCompanyUseCase', () => {
-  const mockRepository: CompanyRepositoryInterface = {
+  const mockRepository = {
     putCompany: vi.fn(),
     getCompaniesByUserId: vi.fn(),
+    getCompanyByUserIdAndCompanyId: vi.fn(),
     updateCompany: vi.fn(),
-  };
+  } satisfies CompanyRepositoryInterface;
 
   beforeEach(() => {
     vi.clearAllMocks();

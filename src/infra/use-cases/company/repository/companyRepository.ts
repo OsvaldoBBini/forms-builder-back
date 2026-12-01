@@ -36,6 +36,19 @@ export class CompanyRepository implements CompanyRepositoryInterface {
     }
   }
 
+  async getCompanyByUserIdAndCompanyId(userId: string, companyId: string): Promise<CompanyDomainInterface | null> {
+    try {
+      const response = await this.dbGateway.get<CompanyPersistenceInterface>(
+        `USER#${userId}`,
+        `COMPANY#${companyId}`,
+      );
+
+      return response ? this.mapCompanyData(response) : null;
+    } catch (e) {
+      throw new DatabaseError(String(e));
+    }
+  }
+
   async putCompany(companyData: CompanyInterfaceCreate): Promise<CompanyDomainInterface> {
     try {
       const { defaultCompanyId, ...company } = companyData;

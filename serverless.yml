@@ -27,11 +27,18 @@ provider:
 
         - Effect: Allow
           Action:
+            - bedrock:InvokeModel
+          Resource: "arn:aws:bedrock:${self:provider.environment.BEDROCK_REGION}::foundation-model/${self:provider.environment.MODEL_ID}"
+
+        - Effect: Allow
+          Action:
             - cognito-idp:AdminGetUser
           Resource: !GetAtt FormsBuilderUserPool.Arn
   environment:
       COGNITO_CLIENT_ID: !Ref FormsBuilderUserPoolClient
       COGNITO_POOL_ID: !Ref FormsBuilderUserPool
+      BEDROCK_REGION: us-east-1
+      MODEL_ID: amazon.nova-micro-v1:0
   httpApi:
     authorizers: 
       CognitoAuthorizer:
@@ -234,6 +241,17 @@ functions:
           path: /companies/{companyId}/forms/{formId}/fields
           method: PUT
           authorizer: 
+            name: CognitoAuthorizer
+    environment:
+      FIELDS_BUCKET: !Ref S3Bucket
+
+  process-form-responses-service:
+    handler: src/infra/use-cases/forms/processResponses/handler.handler
+    events:
+      - httpApi:
+          path: /companies/{companyId}/forms/{formId}/responses/analyze
+          method: POST
+          authorizer:
             name: CognitoAuthorizer
     environment:
       FIELDS_BUCKET: !Ref S3Bucket

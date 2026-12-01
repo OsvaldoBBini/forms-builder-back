@@ -1,22 +1,18 @@
 import { FormsRepository } from '../repository/formsRepository.js';
 import { GetFormsUseCase } from './use-case/index.js';
-import { missingCompanyIdMessage } from '../../../utils/missingCompanyIdMessage.js';
 import { functionWrapper } from '../../../utils/functionWrapper.js';
 import { databaseGateway } from '../../../adapters/database/index.js';
+import { authorizeCompanyAccess } from '../../../utils/authorization/resourceAuthorization.js';
 
 export const handler = functionWrapper('getForms', async ({ event, logger }) => {
   const { companyId } = event.pathParameters || {};
-
-  if (!companyId) {
-    return missingCompanyIdMessage;
-  }
-
+  const authorizedCompanyId = await authorizeCompanyAccess(event, companyId);
   const formsRepository = new FormsRepository(databaseGateway);
   const getFormsUseCase = new GetFormsUseCase(formsRepository);
 
-  logger.info({ message: 'Fetching forms for company', companyId });
+  logger.info({ message: 'Fetching forms for company', companyId: authorizedCompanyId });
 
-  const forms = await getFormsUseCase.execute({ companyId });
+  const forms = await getFormsUseCase.execute({ companyId: authorizedCompanyId });
 
   return {
     statusCode: 200,

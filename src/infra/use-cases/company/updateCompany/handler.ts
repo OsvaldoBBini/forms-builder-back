@@ -3,7 +3,7 @@ import { CompanyRepository } from '../repository/companyRepository.js';
 import { UpdateCompanyUseCase } from './use-case/updateCompanyUseCase.js';
 import { functionWrapper } from '../../../utils/functionWrapper.js';
 import { databaseGateway } from '../../../adapters/database/index.js';
-import { missingCompanyIdMessage } from '../../../utils/missingCompanyIdMessage.js';
+import { authorizeCompanyAccess } from '../../../utils/authorization/resourceAuthorization.js';
 
 const updateCompanySchema = z.object({
   companyName: z.string()
@@ -17,17 +17,20 @@ export const handler = functionWrapper('updateCompany', async ({ event, logger }
   const userId = event.requestContext.authorizer?.jwt.claims.sub;
   const { companyId } = event.pathParameters || {};
 
-  if (!companyId) {
-    return missingCompanyIdMessage;
-  }
-
+  const authorizedCompanyId = await authorizeCompanyAccess(event, companyId);
   const { companyName, cnpj, isDefault } = updateCompanySchema.parse(JSON.parse(event.body || ''));
   const companyRepository = new CompanyRepository(databaseGateway);
   const updateCompanyUseCase = new UpdateCompanyUseCase(companyRepository);
 
-  logger.info({ message: 'Input validation successful', companyId });
+  logger.info({ message: 'Input validation successful', companyId: authorizedCompanyId });
 
-  const company = await updateCompanyUseCase.execute({ userId, companyId, companyName, cnpj, isDefault });
+  const company = await updateCompanyUseCase.execute({
+    userId,
+    companyId: authorizedCompanyId,
+    companyName,
+    cnpj,
+    isDefault,
+  });
 
   return {
     statusCode: 200,

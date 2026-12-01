@@ -3,6 +3,8 @@ import { CustomerRepository } from '../repository/customerRepository.js';
 import { UpdateCustomerUseCase } from './use-case/index.js';
 import { functionWrapper } from '../../../utils/functionWrapper.js';
 import { databaseGateway } from '../../../adapters/database/index.js';
+import { authorizeCompanyAccess } from '../../../utils/authorization/resourceAuthorization.js';
+import { RequestValidationError } from '../../../../errors/errorManager.js';
 
 const updateCustomerSchema = z.object({
   email: z.email({message: 'Invalid email format.'}).nullable(),
@@ -13,6 +15,11 @@ const updateCustomerSchema = z.object({
 
 export const handler = functionWrapper('updateCustomer', async ({ event, logger }) => {
   const { companyId, customerId } = event.pathParameters || {};
+  const authorizedCompanyId = await authorizeCompanyAccess(event, companyId);
+  if (!customerId) {
+    throw new RequestValidationError('customerId is required');
+  }
+
   const customerRepository = new CustomerRepository(databaseGateway);
   const updateCustomerUseCase = new UpdateCustomerUseCase(customerRepository);
 
@@ -25,7 +32,7 @@ export const handler = functionWrapper('updateCustomer', async ({ event, logger 
 
   logger.info({ message: 'Input validation successful', email, fullName, cpf, phoneNumber });
 
-  const customer = await updateCustomerUseCase.execute({ companyId: companyId!, customerId: customerId!, email, cpf, phoneNumber, fullName });
+  const customer = await updateCustomerUseCase.execute({ companyId: authorizedCompanyId, customerId, email, cpf, phoneNumber, fullName });
 
   return {
     statusCode: 200,
