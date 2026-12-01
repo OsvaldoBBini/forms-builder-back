@@ -11,6 +11,9 @@ describe('ProcessResponsesUseCase', () => {
   const bedrockGateway = {
     analyzeResponse: vi.fn(),
   };
+  const logger = {
+    info: vi.fn(),
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -44,6 +47,7 @@ describe('ProcessResponsesUseCase', () => {
     const useCase = new ProcessResponsesUseCase(
       fileStoreGateway,
       bedrockGateway,
+      logger,
     );
 
     const result = await useCase.execute({
@@ -70,6 +74,18 @@ describe('ProcessResponsesUseCase', () => {
       { fieldId: 'field-1', answer: 'Resumo' },
       { fieldId: 'field-3', answer: 'Sugestao identificada' },
     ]);
+    expect(logger.info).toHaveBeenNthCalledWith(1, {
+      message: 'Sending response analysis request to Bedrock',
+      companyId: 'company-123',
+      formId: 'form-456',
+      fieldId: 'field-1',
+      bedrockInput: {
+        analysisInstructions: 'Resuma a resposta',
+        question: 'Como foi sua experiencia?',
+        userAnswer: 'Atendimento otimo',
+      },
+    });
+    expect(logger.info).toHaveBeenCalledTimes(2);
   });
 
   it('rejects unknown field IDs without invoking Bedrock', async () => {
@@ -85,6 +101,7 @@ describe('ProcessResponsesUseCase', () => {
     const useCase = new ProcessResponsesUseCase(
       fileStoreGateway,
       bedrockGateway,
+      logger,
     );
 
     await expect(useCase.execute({
@@ -98,7 +115,7 @@ describe('ProcessResponsesUseCase', () => {
   it('rejects missing form fields', async () => {
     fileStoreGateway.getJsonFile.mockResolvedValue(null);
 
-    const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway);
+    const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway, logger);
 
     await expect(useCase.execute({
       companyId: 'company-123',
@@ -118,7 +135,7 @@ describe('ProcessResponsesUseCase', () => {
       },
     ]);
 
-    const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway);
+    const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway, logger);
 
     await expect(useCase.execute({
       companyId: 'company-123',
@@ -145,7 +162,7 @@ describe('ProcessResponsesUseCase', () => {
       resolveAnalyses.push(resolve);
     }));
 
-    const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway);
+    const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway, logger);
     const processing = useCase.execute({
       companyId: 'company-123',
       formId: 'form-456',

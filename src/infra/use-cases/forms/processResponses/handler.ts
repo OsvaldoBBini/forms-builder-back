@@ -27,13 +27,13 @@ const processResponsesSchema = z.object({
   }
 });
 
-export const handler = functionWrapper('processResponses', async ({ event }) => {
+export const handler = functionWrapper('processResponses', async ({ event, logger }) => {
   const { companyId, formId } = event.pathParameters || {};
   const authorizedForm = await authorizeFormAccess(event, companyId, formId);
 
   const { answers } = processResponsesSchema.parse(JSON.parse(event.body || ''));
 
-  const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway);
+  const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway, logger);
   const results = await useCase.execute({ ...authorizedForm, answers });
 
   return {

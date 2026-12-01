@@ -1,3 +1,4 @@
+import type { Logger } from '@aws-lambda-powertools/logger';
 import type { BedrockGatewayInterface } from '../../../../adapters/bedrock/index.js';
 import type { FileStoreGatewayInterface } from '../../../../adapters/fileStore/index.js';
 import type { IField } from '../../../../domain/entities/form/form.js';
@@ -20,6 +21,7 @@ export class ProcessResponsesUseCase {
   constructor(
     fileStoreGateway: FileStoreGatewayInterface,
     bedrockGateway: BedrockGatewayInterface,
+    private readonly logger: Pick<Logger, 'info'>,
   ) {
     this.fileStoreGateway = fileStoreGateway;
     this.bedrockGateway = bedrockGateway;
@@ -43,14 +45,30 @@ export class ProcessResponsesUseCase {
       return field.aiAnalysis.shouldAnalyse ? [{ field, submittedAnswer }] : [];
     });
 
-    return Promise.all(answersToAnalyze.map(async ({ field, submittedAnswer }) => ({
-      fieldId: submittedAnswer.fieldId,
-      answer: await this.bedrockGateway.analyzeResponse({
-        prompt: field.aiAnalysis.prompt,
+    return Promise.all(answersToAnalyze.map(async ({ field, submittedAnswer }) => {
+      const bedrockInput = {
+        analysisInstructions: field.aiAnalysis.prompt,
         question: field.label,
-        answer: submittedAnswer.answer,
-      }),
-    })));
+        userAnswer: submittedAnswer.answer,
+      };
+
+      this.logger.info({
+        message: 'Sending response analysis request to Bedrock',
+        companyId,
+        formId,
+        fieldId: submittedAnswer.fieldId,
+        bedrockInput,
+      });
+
+      return {
+        fieldId: submittedAnswer.fieldId,
+        answer: await this.bedrockGateway.analyzeResponse({
+          prompt: bedrockInput.analysisInstructions,
+          question: bedrockInput.question,
+          answer: bedrockInput.userAnswer,
+        }),
+      };
+    }));
   }
 
   private async getFormFields(companyId: string, formId: string): Promise<IField[]> {
