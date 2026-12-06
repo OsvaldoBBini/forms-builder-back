@@ -14,6 +14,28 @@ describe('GetFormFieldsUseCase', () => {
   });
 
   it('should return fields for a company form', async () => {
+    const formContent = {
+      aiPrompt: 'Analise as respostas',
+      fields: [{
+        fieldId: 'field-1',
+        label: 'Nome completo',
+        fieldType: 'shortAnswer',
+        aiAnalysis: { shouldAnalyse: false },
+      }],
+    };
+
+    mockFileStoreGateway.getJsonFile.mockResolvedValueOnce(formContent);
+
+    const useCase = new GetFormFieldsUseCase(mockFileStoreGateway as any);
+    const result = await useCase.execute({ companyId: 'company-123', formId: 'form-456' });
+
+    expect(mockFileStoreGateway.getJsonFile).toHaveBeenCalledWith(
+      'test-bucket/company-123/fields/form-456/fields.json'
+    );
+    expect(result).toEqual(formContent);
+  });
+
+  it('should return legacy fields with an empty prompt', async () => {
     const fields = [{
       fieldId: 'field-1',
       label: 'Nome completo',
@@ -32,7 +54,7 @@ describe('GetFormFieldsUseCase', () => {
     expect(mockFileStoreGateway.getJsonFile).toHaveBeenCalledWith(
       'test-bucket/company-123/fields/form-456/fields.json'
     );
-    expect(result).toEqual(fields);
+    expect(result).toEqual({ fields, aiPrompt: '' });
   });
 
   it('should return null when there are no fields stored', async () => {

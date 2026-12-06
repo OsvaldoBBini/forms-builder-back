@@ -1,5 +1,5 @@
 import type { FileStoreGatewayInterface } from '../../../../adapters/fileStore/index.js';
-import type { IField } from '../../../../domain/entities/form/form.js';
+import type { FormFieldsContent } from '../../../../domain/entities/form/formContent.js';
 
 export class UpdateFieldsUseCase {
   private readonly fileStoreGateway: FileStoreGatewayInterface;
@@ -8,14 +8,16 @@ export class UpdateFieldsUseCase {
     this.fileStoreGateway = fileStoreGateway;
   }
 
-  async execute({ companyId, formId, fields }: { 
-    companyId: string; 
-    formId: string; 
-    fields: IField[] }): Promise<undefined> {
+  async execute({ companyId, formId, fields, aiPrompt }: {
+    companyId: string;
+    formId: string;
+    fields: FormFieldsContent['fields'];
+    aiPrompt: string;
+  }): Promise<undefined> {
 
     try {
       const fieldAddress = `${this.fileStoreGateway.bucketName}/${companyId}/fields/${formId}/fields.json`;
-      await this.fileStoreGateway.storeJsonFile(fieldAddress, JSON.stringify(fields));
+      await this.fileStoreGateway.storeJsonFile(fieldAddress, JSON.stringify({ fields, aiPrompt }));
     } catch (e) {
       throw new Error(`Failed to update fields: ${e}`);
     }

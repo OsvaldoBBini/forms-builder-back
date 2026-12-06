@@ -19,30 +19,31 @@ describe('ProcessResponsesUseCase', () => {
     vi.clearAllMocks();
   });
 
-  it('loads the form once and returns analyzed answers keyed by fieldId', async () => {
-    fileStoreGateway.getJsonFile.mockResolvedValue([
-      {
-        fieldId: 'field-1',
-        label: 'Como foi sua experiencia?',
-        fieldType: 'longAnswer',
-        aiAnalysis: { prompt: 'Resuma a resposta', shouldAnalyse: true },
-      },
-      {
-        fieldId: 'field-2',
-        label: 'Email',
-        fieldType: 'shortAnswer',
-        aiAnalysis: { prompt: '', shouldAnalyse: false },
-      },
-      {
-        fieldId: 'field-3',
-        label: 'O que voce melhoraria?',
-        fieldType: 'longAnswer',
-        aiAnalysis: { prompt: 'Identifique sugestoes', shouldAnalyse: true },
-      },
-    ]);
-    bedrockGateway.analyzeResponse
-      .mockResolvedValueOnce('Resumo')
-      .mockResolvedValueOnce('Sugestao identificada');
+  it('analyzes all selected answers once with the form prompt', async () => {
+    fileStoreGateway.getJsonFile.mockResolvedValue({
+      aiPrompt: 'Analise as respostas em conjunto',
+      fields: [
+        {
+          fieldId: 'field-1',
+          label: 'Como foi sua experiencia?',
+          fieldType: 'longAnswer',
+          aiAnalysis: { shouldAnalyse: true },
+        },
+        {
+          fieldId: 'field-2',
+          label: 'Email',
+          fieldType: 'shortAnswer',
+          aiAnalysis: { shouldAnalyse: false },
+        },
+        {
+          fieldId: 'field-3',
+          label: 'O que voce melhoraria?',
+          fieldType: 'longAnswer',
+          aiAnalysis: { shouldAnalyse: true },
+        },
+      ],
+    });
+    bedrockGateway.analyzeResponse.mockResolvedValue('Analise unificada');
 
     const useCase = new ProcessResponsesUseCase(
       fileStoreGateway,
@@ -64,39 +65,45 @@ describe('ProcessResponsesUseCase', () => {
     expect(fileStoreGateway.getJsonFile).toHaveBeenCalledWith(
       'test-bucket/company-123/fields/form-456/fields.json',
     );
-    expect(bedrockGateway.analyzeResponse).toHaveBeenCalledTimes(2);
-    expect(bedrockGateway.analyzeResponse).toHaveBeenNthCalledWith(1, {
-      prompt: 'Resuma a resposta',
-      question: 'Como foi sua experiencia?',
-      answer: 'Atendimento otimo',
+    expect(bedrockGateway.analyzeResponse).toHaveBeenCalledTimes(1);
+    expect(bedrockGateway.analyzeResponse).toHaveBeenCalledWith({
+      prompt: 'Analise as respostas em conjunto',
+      question: 'Perguntas e respostas do formulário',
+      answer: JSON.stringify([
+        {
+          fieldId: 'field-1',
+          question: 'Como foi sua experiencia?',
+          description: undefined,
+          answer: 'Atendimento otimo',
+        },
+        {
+          fieldId: 'field-3',
+          question: 'O que voce melhoraria?',
+          description: undefined,
+          answer: ['Mais horarios', 'Chat online'],
+        },
+      ]),
     });
-    expect(result).toEqual([
-      { fieldId: 'field-1', answer: 'Resumo' },
-      { fieldId: 'field-3', answer: 'Sugestao identificada' },
-    ]);
-    expect(logger.info).toHaveBeenNthCalledWith(1, {
-      message: 'Sending response analysis request to Bedrock',
+    expect(result).toBe('Analise unificada');
+    expect(logger.info).toHaveBeenCalledWith({
+      message: 'Sending form response analysis request to Bedrock',
       companyId: 'company-123',
       formId: 'form-456',
-      fieldId: 'field-1',
-      bedrockInput: {
-        analysisInstructions: 'Resuma a resposta',
-        question: 'Como foi sua experiencia?',
-        userAnswer: 'Atendimento otimo',
-      },
+      analyzedFieldCount: 2,
     });
-    expect(logger.info).toHaveBeenCalledTimes(2);
+    expect(logger.info).toHaveBeenCalledTimes(1);
   });
 
   it('rejects unknown field IDs without invoking Bedrock', async () => {
-    fileStoreGateway.getJsonFile.mockResolvedValue([
-      {
+    fileStoreGateway.getJsonFile.mockResolvedValue({
+      aiPrompt: 'Analise',
+      fields: [{
         fieldId: 'field-1',
         label: 'Pergunta',
         fieldType: 'shortAnswer',
-        aiAnalysis: { prompt: 'Analise', shouldAnalyse: true },
-      },
-    ]);
+        aiAnalysis: { shouldAnalyse: true },
+      }],
+    });
 
     const useCase = new ProcessResponsesUseCase(
       fileStoreGateway,
@@ -126,14 +133,15 @@ describe('ProcessResponsesUseCase', () => {
   });
 
   it('rejects duplicate submitted field IDs', async () => {
-    fileStoreGateway.getJsonFile.mockResolvedValue([
-      {
+    fileStoreGateway.getJsonFile.mockResolvedValue({
+      aiPrompt: 'Analise',
+      fields: [{
         fieldId: 'field-1',
         label: 'Pergunta',
         fieldType: 'shortAnswer',
-        aiAnalysis: { prompt: 'Analise', shouldAnalyse: true },
-      },
-    ]);
+        aiAnalysis: { shouldAnalyse: true },
+      }],
+    });
 
     const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway, logger);
 
@@ -148,32 +156,41 @@ describe('ProcessResponsesUseCase', () => {
     expect(bedrockGateway.analyzeResponse).not.toHaveBeenCalled();
   });
 
-  it('starts all requested AI analyses without batching them', async () => {
+  it('returns null without calling Bedrock when no submitted fields are selected', async () => {
     const fields = Array.from({ length: 6 }, (_, index) => ({
       fieldId: `field-${index}`,
       label: `Question ${index}`,
       fieldType: 'shortAnswer' as const,
-      aiAnalysis: { prompt: 'Analyze', shouldAnalyse: true },
+      aiAnalysis: { shouldAnalyse: false },
     }));
-    fileStoreGateway.getJsonFile.mockResolvedValue(fields);
-
-    const resolveAnalyses: Array<(result: string) => void> = [];
-    bedrockGateway.analyzeResponse.mockImplementation(() => new Promise<string>((resolve) => {
-      resolveAnalyses.push(resolve);
-    }));
+    fileStoreGateway.getJsonFile.mockResolvedValue({ aiPrompt: 'Analyze', fields });
 
     const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway, logger);
-    const processing = useCase.execute({
+    const result = await useCase.execute({
       companyId: 'company-123',
       formId: 'form-456',
       answers: fields.map(({ fieldId }) => ({ fieldId, answer: 'Answer' })),
     });
 
-    await vi.waitFor(() => {
-      expect(bedrockGateway.analyzeResponse).toHaveBeenCalledTimes(6);
-    });
+    expect(result).toBeNull();
+    expect(bedrockGateway.analyzeResponse).not.toHaveBeenCalled();
+  });
 
-    resolveAnalyses.forEach((resolve, index) => resolve(`Analysis ${index}`));
-    await expect(processing).resolves.toHaveLength(6);
+  it('rejects legacy field files without a form prompt', async () => {
+    fileStoreGateway.getJsonFile.mockResolvedValue([{
+      fieldId: 'field-1',
+      label: 'Pergunta',
+      fieldType: 'shortAnswer',
+      aiAnalysis: { prompt: 'Prompt antigo', shouldAnalyse: true },
+    }]);
+
+    const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway, logger);
+
+    await expect(useCase.execute({
+      companyId: 'company-123',
+      formId: 'form-456',
+      answers: [{ fieldId: 'field-1', answer: 'Answer' }],
+    })).rejects.toThrow('Form AI prompt is not configured');
+    expect(bedrockGateway.analyzeResponse).not.toHaveBeenCalled();
   });
 });

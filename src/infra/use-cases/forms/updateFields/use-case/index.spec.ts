@@ -19,18 +19,16 @@ describe('UpdateFieldsUseCase', () => {
       label: 'Nome completo',
       fieldType: 'shortAnswer',
       fieldId: 'field-1',
-      aiAnalysis: {
-        prompt: 'Analise o campo',
-        shouldAnalyse: false,
-      },
+      aiAnalysis: { shouldAnalyse: false },
     }];
+    const aiPrompt = 'Analise as respostas';
 
     const useCase = new UpdateFieldsUseCase(mockFileStoreGateway);
-    await useCase.execute({ companyId: 'company-123', formId: 'form-456', fields });
+    await useCase.execute({ companyId: 'company-123', formId: 'form-456', fields, aiPrompt });
 
     expect(mockFileStoreGateway.storeJsonFile).toHaveBeenCalledWith(
       'test-bucket/company-123/fields/form-456/fields.json',
-      JSON.stringify(fields)
+      JSON.stringify({ fields, aiPrompt })
     );
   });
 

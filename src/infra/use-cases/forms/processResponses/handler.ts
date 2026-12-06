@@ -15,7 +15,7 @@ const processResponsesSchema = z.object({
   answers: z.array(z.object({
     fieldId: z.string().min(1).max(128),
     answer: answerValueSchema,
-  })).min(1).max(5),
+  })).min(1),
 }).superRefine(({ answers }, context) => {
   const fieldIds = answers.map(({ fieldId }) => fieldId);
   if (new Set(fieldIds).size !== fieldIds.length) {
@@ -34,14 +34,14 @@ export const handler = functionWrapper('processResponses', async ({ event, logge
   const { answers } = processResponsesSchema.parse(JSON.parse(event.body || ''));
 
   const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway, logger);
-  const results = await useCase.execute({ ...authorizedForm, answers });
+  const result = await useCase.execute({ ...authorizedForm, answers });
 
   return {
     statusCode: 200,
     body: JSON.stringify({
       data: {
         formId: authorizedForm.formId,
-        results,
+        result,
       },
     }),
   };

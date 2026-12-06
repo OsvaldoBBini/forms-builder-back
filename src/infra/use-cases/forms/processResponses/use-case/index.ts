@@ -2,16 +2,13 @@ import type { Logger } from '@aws-lambda-powertools/logger';
 import type { BedrockGatewayInterface } from '../../../../adapters/bedrock/index.js';
 import type { FileStoreGatewayInterface } from '../../../../adapters/fileStore/index.js';
 import type { IField } from '../../../../domain/entities/form/form.js';
+import type { FormFieldsContent } from '../../../../domain/entities/form/formContent.js';
+import { formFieldsContentSchema } from '../../../../domain/entities/form/formContent.js';
 import { RequestValidationError, ResourceNotFoundError } from '../../../../../errors/errorManager.js';
 
 export interface SubmittedAnswer {
   fieldId: string;
   answer: string | string[];
-}
-
-export interface ProcessedAnswer {
-  fieldId: string;
-  answer: string;
 }
 
 export class ProcessResponsesUseCase {
@@ -35,51 +32,59 @@ export class ProcessResponsesUseCase {
     companyId: string;
     formId: string;
     answers: SubmittedAnswer[];
-  }): Promise<ProcessedAnswer[]> {
-    const fields = await this.getFormFields(companyId, formId);
+  }): Promise<string | null> {
+    const formContent = await this.getFormContent(companyId, formId);
     this.validateUniqueFieldIds(answers);
-    const fieldsById = this.getFieldsById(fields, answers);
+    const fieldsById = this.getFieldsById(formContent.fields, answers);
 
     const answersToAnalyze = answers.flatMap((submittedAnswer) => {
       const field = fieldsById.get(submittedAnswer.fieldId)!;
       return field.aiAnalysis.shouldAnalyse ? [{ field, submittedAnswer }] : [];
     });
 
-    return Promise.all(answersToAnalyze.map(async ({ field, submittedAnswer }) => {
-      const bedrockInput = {
-        analysisInstructions: field.aiAnalysis.prompt,
+    if (answersToAnalyze.length === 0) {
+      return null;
+    }
+
+    const bedrockInput = {
+      prompt: formContent.aiPrompt,
+      question: 'Perguntas e respostas do formulário',
+      answer: JSON.stringify(answersToAnalyze.map(({ field, submittedAnswer }) => ({
+        fieldId: field.fieldId,
         question: field.label,
-        userAnswer: submittedAnswer.answer,
-      };
+        description: field.description,
+        answer: submittedAnswer.answer,
+      }))),
+    };
 
-      this.logger.info({
-        message: 'Sending response analysis request to Bedrock',
-        companyId,
-        formId,
-        fieldId: submittedAnswer.fieldId,
-        bedrockInput,
-      });
+    this.logger.info({
+      message: 'Sending form response analysis request to Bedrock',
+      companyId,
+      formId,
+      analyzedFieldCount: answersToAnalyze.length,
+    });
 
-      return {
-        fieldId: submittedAnswer.fieldId,
-        answer: await this.bedrockGateway.analyzeResponse({
-          prompt: bedrockInput.analysisInstructions,
-          question: bedrockInput.question,
-          answer: bedrockInput.userAnswer,
-        }),
-      };
-    }));
+    return this.bedrockGateway.analyzeResponse(bedrockInput);
   }
 
-  private async getFormFields(companyId: string, formId: string): Promise<IField[]> {
+  private async getFormContent(companyId: string, formId: string): Promise<FormFieldsContent> {
     const fieldAddress = `${this.fileStoreGateway.bucketName}/${companyId}/fields/${formId}/fields.json`;
-    const fields = await this.fileStoreGateway.getJsonFile<IField[]>(fieldAddress);
+    const formContent = await this.fileStoreGateway.getJsonFile<FormFieldsContent | IField[]>(fieldAddress);
 
-    if (!fields) {
+    if (!formContent) {
       throw new ResourceNotFoundError('Form fields were not found');
     }
 
-    return fields;
+    if (Array.isArray(formContent)) {
+      throw new RequestValidationError('Form AI prompt is not configured');
+    }
+
+    const parsedFormContent = formFieldsContentSchema.safeParse(formContent);
+    if (!parsedFormContent.success) {
+      throw new RequestValidationError('Form fields or AI prompt are invalid');
+    }
+
+    return parsedFormContent.data;
   }
 
   private validateUniqueFieldIds(answers: SubmittedAnswer[]): void {
@@ -88,7 +93,10 @@ export class ProcessResponsesUseCase {
     }
   }
 
-  private getFieldsById(fields: IField[], answers: SubmittedAnswer[]): Map<string, IField> {
+  private getFieldsById(
+    fields: FormFieldsContent['fields'],
+    answers: SubmittedAnswer[],
+  ): Map<string, FormFieldsContent['fields'][number]> {
     const fieldsById = new Map(fields.map((field) => [field.fieldId, field]));
     const hasUnknownFieldId = answers.some(({ fieldId }) => !fieldsById.has(fieldId));
 

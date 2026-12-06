@@ -1,6 +1,6 @@
 import type { FileStoreGatewayInterface } from '../../../../adapters/fileStore/index.js';
-import type { IField } from '../../../../domain/entities/form/form.js';
 import type { FormRepositoryInterface } from '../../../../domain/entities/form/formRepository.js';
+import type { CreateFormInput } from '../schema.js';
 import crypto from 'crypto';
 
 export class CreateFormUseCase {
@@ -12,16 +12,18 @@ export class CreateFormUseCase {
     this.fileStoreGateway = fileStoreGateway;
   }
 
-  async execute({ companyId, formName, fields }: { 
+  async execute({ companyId, formName, aiPrompt, fields }: {
     companyId: string; 
     formName: string; 
-    fields: IField[] }): Promise<string> {
+    aiPrompt: string;
+    fields: CreateFormInput['fields'] }): Promise<string> {
 
     const formId = crypto.randomUUID();
     const fieldAddress = `${this.fileStoreGateway.bucketName}/${companyId}/fields/${formId}/fields.json`;
+    const formContent = { fields, aiPrompt };
     
     try {
-      await this.fileStoreGateway.storeJsonFile(fieldAddress, JSON.stringify(fields));
+      await this.fileStoreGateway.storeJsonFile(fieldAddress, JSON.stringify(formContent));
     } catch (e) {
       throw new Error(`Failed to store fields: ${e}`);
     }

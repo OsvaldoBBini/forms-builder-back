@@ -34,14 +34,12 @@ describe('updateFields handler', () => {
       label: 'Nome completo',
       fieldType: 'shortAnswer',
       fieldId: 'field-1',
-      aiAnalysis: {
-        prompt: 'Analise o campo',
-        shouldAnalyse: false,
-      },
+      aiAnalysis: { shouldAnalyse: false },
     }];
+    const aiPrompt = 'Analise as respostas';
 
     const event = {
-      body: JSON.stringify({ fields }),
+      body: JSON.stringify({ fields, aiPrompt }),
       pathParameters: {
         companyId: 'company-123',
         formId: 'form-456',
@@ -55,17 +53,29 @@ describe('updateFields handler', () => {
     expect(responseBody.data.formId).toBe('form-456');
     expect(mockFileStoreGateway.storeJsonFile).toHaveBeenCalledWith(
       'test-bucket/company-123/fields/form-456/fields.json',
-      JSON.stringify(fields)
+      JSON.stringify({ fields, aiPrompt })
     );
   });
 
   it('should return unprocessable entity when fields are invalid', async () => {
     const event = {
-      body: JSON.stringify({ fields: [{ fieldId: 'field-1' }] }),
+      body: JSON.stringify({ fields: [{ fieldId: 'field-1' }], aiPrompt: 'prompt' }),
       pathParameters: {
         companyId: 'company-123',
         formId: 'form-456',
       },
+    } as unknown as APIGatewayProxyEvent;
+
+    const response = await handler(event);
+
+    expect(response.statusCode).toBe(422);
+    expect(mockFileStoreGateway.storeJsonFile).not.toHaveBeenCalled();
+  });
+
+  it('should reject prompts longer than 3000 characters', async () => {
+    const event = {
+      body: JSON.stringify({ fields: [], aiPrompt: 'a'.repeat(3001) }),
+      pathParameters: { companyId: 'company-123', formId: 'form-456' },
     } as unknown as APIGatewayProxyEvent;
 
     const response = await handler(event);

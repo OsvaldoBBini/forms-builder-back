@@ -10,13 +10,14 @@ export const handler = functionWrapper('getFields', async ({ event, logger }) =>
 
   logger.info({ message: 'Fetching form fields for company', ...authorizedForm });
 
-  const fields = await getFormFieldsUseCase.execute(authorizedForm);
+  const formContent = await getFormFieldsUseCase.execute(authorizedForm);
 
   return {
     statusCode: 200,
     body: JSON.stringify({
       data: {
-        fields: fields || []
+        fields: formContent?.fields ?? [],
+        aiPrompt: formContent?.aiPrompt ?? '',
       }
     }),
   };

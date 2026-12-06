@@ -48,25 +48,27 @@ describe('getFields handler', () => {
       }
     } as unknown as APIGatewayProxyEvent;
 
-    const mockFields = [
-      {
-        fieldId: 'field-1',
-        label: 'Nome completo',
-        fieldType: 'shortAnswer',
-        aiAnalysis: {
-          prompt: 'Analise o campo',
-          shouldAnalyse: false,
+    const mockFormContent = {
+      aiPrompt: 'Analise as respostas',
+      fields: [
+        {
+          fieldId: 'field-1',
+          label: 'Nome completo',
+          fieldType: 'shortAnswer',
+          aiAnalysis: {
+            shouldAnalyse: false,
+          },
         },
-      }
-    ];
+      ],
+    };
 
-    mockFileStoreGateway.getJsonFile.mockResolvedValueOnce(mockFields);
+    mockFileStoreGateway.getJsonFile.mockResolvedValueOnce(mockFormContent);
 
     const response = await handler(event);
     const responseBody = JSON.parse(response.body);
 
     expect(response.statusCode).toBe(200);
-    expect(responseBody.data.fields).toEqual(mockFields);
+    expect(responseBody.data).toEqual(mockFormContent);
     expect(mockFileStoreGateway.getJsonFile).toHaveBeenCalledWith(
       'test-bucket/company-123/fields/form-456/fields.json'
     );

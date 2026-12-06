@@ -46,24 +46,25 @@ describe('process responses handler', () => {
     });
   });
 
-  it('accepts multiple answers and returns structured analyses', async () => {
-    mockFileStoreGateway.getJsonFile.mockResolvedValue([
-      {
-        fieldId: 'field-1',
-        label: 'Pergunta 1',
-        fieldType: 'shortAnswer',
-        aiAnalysis: { prompt: 'Analise', shouldAnalyse: true },
-      },
-      {
-        fieldId: 'field-2',
-        label: 'Pergunta 2',
-        fieldType: 'longAnswer',
-        aiAnalysis: { prompt: 'Resuma', shouldAnalyse: true },
-      },
-    ]);
-    mockBedrockGateway.analyzeResponse
-      .mockResolvedValueOnce('Analise 1')
-      .mockResolvedValueOnce('Analise 2');
+  it('accepts multiple answers and returns one unified analysis', async () => {
+    mockFileStoreGateway.getJsonFile.mockResolvedValue({
+      aiPrompt: 'Analise as respostas em conjunto',
+      fields: [
+        {
+          fieldId: 'field-1',
+          label: 'Pergunta 1',
+          fieldType: 'shortAnswer',
+          aiAnalysis: { shouldAnalyse: true },
+        },
+        {
+          fieldId: 'field-2',
+          label: 'Pergunta 2',
+          fieldType: 'longAnswer',
+          aiAnalysis: { shouldAnalyse: true },
+        },
+      ],
+    });
+    mockBedrockGateway.analyzeResponse.mockResolvedValue('Analise unificada');
 
     const event = {
       pathParameters: { companyId: 'company-123', formId: 'form-456' },
@@ -84,19 +85,29 @@ describe('process responses handler', () => {
     expect(JSON.parse(response.body)).toEqual({
       data: {
         formId: 'form-456',
-        results: [
-          { fieldId: 'field-1', answer: 'Analise 1' },
-          { fieldId: 'field-2', answer: 'Analise 2' },
-        ],
+        result: 'Analise unificada',
       },
     });
+    expect(mockBedrockGateway.analyzeResponse).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects batches larger than the configured limit before reading S3', async () => {
+  it('accepts all submitted answers without limiting the form to five fields', async () => {
+    const fields = Array.from({ length: 6 }, (_, index) => ({
+      fieldId: `field-${index}`,
+      label: `Pergunta ${index}`,
+      fieldType: 'shortAnswer',
+      aiAnalysis: { shouldAnalyse: true },
+    }));
+    mockFileStoreGateway.getJsonFile.mockResolvedValue({
+      aiPrompt: 'Analise',
+      fields,
+    });
+    mockBedrockGateway.analyzeResponse.mockResolvedValue('Analise unificada');
+
     const event = {
       pathParameters: { companyId: 'company-123', formId: 'form-456' },
       body: JSON.stringify({
-        answers: Array.from({ length: 21 }, (_, index) => ({
+        answers: Array.from({ length: 6 }, (_, index) => ({
           fieldId: `field-${index}`,
           answer: 'Resposta',
         })),
@@ -108,9 +119,9 @@ describe('process responses handler', () => {
 
     const response = await handler(event, {} as Context);
 
-    expect(response.statusCode).toBe(422);
-    expect(mockFileStoreGateway.getJsonFile).not.toHaveBeenCalled();
-    expect(mockBedrockGateway.analyzeResponse).not.toHaveBeenCalled();
+    expect(response.statusCode).toBe(200);
+    expect(JSON.parse(response.body).data.result).toBe('Analise unificada');
+    expect(mockBedrockGateway.analyzeResponse).toHaveBeenCalledTimes(1);
   });
 
   it('does not read form data when access is denied', async () => {

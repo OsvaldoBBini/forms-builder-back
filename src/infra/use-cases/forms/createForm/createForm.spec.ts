@@ -42,14 +42,15 @@ describe('createForm handler', () => {
       label: 'Nome completo',
       fieldType: 'shortAnswer',
       fieldId: 'field-1',
-      aiAnalysis: {
-        prompt: 'Analise o campo',
-        shouldAnalyse: false,
-      },
+      aiAnalysis: { shouldAnalyse: false },
     }];
 
     const event = {
-      body: JSON.stringify({ formName: 'Lead Form', fields }),
+      body: JSON.stringify({
+        formName: 'Lead Form',
+        aiPrompt: 'Analise as respostas',
+        fields,
+      }),
       pathParameters: {
         companyId: 'company-123'
       }
@@ -63,7 +64,7 @@ describe('createForm handler', () => {
 
     expect(mockFileStoreGateway.storeJsonFile).toHaveBeenCalledWith(
       expect.stringContaining('test-bucket/company-123/fields/'),
-      JSON.stringify(fields)
+      JSON.stringify({ fields, aiPrompt: 'Analise as respostas' })
     );
 
     expect(mockFormsRepository.storeForm).toHaveBeenCalledWith(
@@ -74,5 +75,22 @@ describe('createForm handler', () => {
         fieldsAddress: expect.stringContaining('test-bucket/company-123/fields/'),
       })
     );
+  });
+
+  it('rejects prompts longer than 3000 characters', async () => {
+    const event = {
+      body: JSON.stringify({
+        formName: 'Lead Form',
+        aiPrompt: 'a'.repeat(3001),
+        fields: [],
+      }),
+      pathParameters: { companyId: 'company-123' },
+    } as unknown as APIGatewayProxyEvent;
+
+    const response = await handler(event);
+
+    expect(response.statusCode).toBe(422);
+    expect(mockFileStoreGateway.storeJsonFile).not.toHaveBeenCalled();
+    expect(mockFormsRepository.storeForm).not.toHaveBeenCalled();
   });
 });
