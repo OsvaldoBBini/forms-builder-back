@@ -27,6 +27,7 @@ export const fieldTypeSchema = z.enum([
   'radioSelection',
   'checkbox',
   'selectField',
+  'signature',
 ]);
 
 export const fieldOptionSchema = z.object({

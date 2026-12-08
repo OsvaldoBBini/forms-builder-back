@@ -77,6 +77,36 @@ describe('createForm handler', () => {
     );
   });
 
+  it('should accept a signature field', async () => {
+    const fields = [{
+      label: 'Assinatura',
+      fieldType: 'signature',
+      fieldId: 'field-signature',
+      aiAnalysis: { shouldAnalyse: false },
+    }];
+
+    const event = {
+      body: JSON.stringify({
+        formName: 'Contract Form',
+        aiPrompt: 'Analise as respostas',
+        fields,
+      }),
+      pathParameters: {
+        companyId: 'company-123'
+      }
+    } as unknown as APIGatewayProxyEvent;
+
+    const response = await handler(event);
+    const responseBody = JSON.parse(response.body);
+
+    expect(response.statusCode).toBe(201);
+    expect(responseBody.data.form).toEqual(expect.any(String));
+    expect(mockFileStoreGateway.storeJsonFile).toHaveBeenCalledWith(
+      expect.stringContaining('test-bucket/company-123/fields/'),
+      JSON.stringify({ fields, aiPrompt: 'Analise as respostas' })
+    );
+  });
+
   it('rejects prompts longer than 3000 characters', async () => {
     const event = {
       body: JSON.stringify({

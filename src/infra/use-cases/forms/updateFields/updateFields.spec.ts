@@ -57,6 +57,32 @@ describe('updateFields handler', () => {
     );
   });
 
+  it('should accept a signature field', async () => {
+    const fields = [{
+      label: 'Assinatura',
+      fieldType: 'signature',
+      fieldId: 'field-signature',
+      aiAnalysis: { shouldAnalyse: false },
+    }];
+    const aiPrompt = 'Analise as respostas';
+
+    const event = {
+      body: JSON.stringify({ fields, aiPrompt }),
+      pathParameters: {
+        companyId: 'company-123',
+        formId: 'form-456',
+      },
+    } as unknown as APIGatewayProxyEvent;
+
+    const response = await handler(event);
+
+    expect(response.statusCode).toBe(201);
+    expect(mockFileStoreGateway.storeJsonFile).toHaveBeenCalledWith(
+      'test-bucket/company-123/fields/form-456/fields.json',
+      JSON.stringify({ fields, aiPrompt })
+    );
+  });
+
   it('should return unprocessable entity when fields are invalid', async () => {
     const event = {
       body: JSON.stringify({ fields: [{ fieldId: 'field-1' }], aiPrompt: 'prompt' }),
