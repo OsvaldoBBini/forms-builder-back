@@ -25,6 +25,7 @@ describe('CustomerRepository', () => {
       cpf: '12345678901',
       phoneNumber: '11987654321',
       fullName: 'John Doe',
+      birthDate: '09/12/1990',
     };
 
     mockDbGateway.put.mockResolvedValueOnce(undefined);
@@ -49,6 +50,7 @@ describe('CustomerRepository', () => {
       cpf: '12345678901',
       phoneNumber: '11987654321',
       fullName: 'John Doe',
+      birthDate: '09/12/1990',
     };
 
     mockDbGateway.put.mockResolvedValueOnce(undefined);
@@ -78,6 +80,7 @@ describe('CustomerRepository', () => {
       cpf: '12345678901',
       phoneNumber: '11987654321',
       fullName: 'John Doe',
+      birthDate: '09/12/1990',
       customerId: 'customer-1',
     }];
 
@@ -90,6 +93,7 @@ describe('CustomerRepository', () => {
         companyId,
         customerId: 'customer-1',
         email: 'john@example.com',
+        birthDate: '09/12/1990',
       }),
     ]);
     expect(mockDbGateway.query).toHaveBeenCalledWith({ partitionKey: `COMPANY#${companyId}#CUSTOMERS` });
@@ -105,6 +109,7 @@ describe('CustomerRepository', () => {
       cpf: '12345678901',
       phoneNumber: '11987654321',
       fullName: 'John Doe',
+      birthDate: '09/12/1990',
     };
 
     mockDbGateway.update.mockResolvedValueOnce(undefined);

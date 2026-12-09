@@ -11,6 +11,7 @@ const updateCustomerSchema = z.object({
   cpf: z.string().regex(/^\d{11}$/, { message: 'CPF must be 11 digits long.' }),
   phoneNumber: z.string().regex(/^[1-9]{2}9\d{8}$/, { message: 'Phone number must be 11 digits long.' }),
   fullName: z.string().min(2,{message: 'Full name must be at least 2 characters long.'}).max(50,{message: 'Full name must be at most 50 characters long.'}),
+  birthDate: z.string(),
 });
 
 export const handler = functionWrapper('updateCustomer', async ({ event, logger }) => {
@@ -28,11 +29,12 @@ export const handler = functionWrapper('updateCustomer', async ({ event, logger 
     cpf,
     phoneNumber,
     fullName,
+    birthDate,
   } = updateCustomerSchema.parse(JSON.parse(event.body || ''));
 
   logger.info({ message: 'Input validation successful', email, fullName, cpf, phoneNumber });
 
-  const customer = await updateCustomerUseCase.execute({ companyId: authorizedCompanyId, customerId, email, cpf, phoneNumber, fullName });
+  const customer = await updateCustomerUseCase.execute({ companyId: authorizedCompanyId, customerId, email, cpf, phoneNumber, fullName, birthDate });
 
   return {
     statusCode: 200,

@@ -42,6 +42,7 @@ describe('getCustomers handler', () => {
         cpf: '12345678901',
         phoneNumber: '11987654321',
         fullName: 'John Doe',
+        birthDate: '09/12/1990',
         customerId: 'customer-1',
       },
       {
@@ -50,6 +51,7 @@ describe('getCustomers handler', () => {
         cpf: '98765432109',
         phoneNumber: '11987654322',
         fullName: 'Jane Doe',
+        birthDate: '31/01/1985',
         customerId: 'customer-2',
       },
     ];

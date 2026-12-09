@@ -4,6 +4,7 @@ export interface CustomerInterface {
   fullName: string;
   cpf: string;
   phoneNumber: string;
+  birthDate: string;
 }
 
 export interface CustomerDomainInterface extends CustomerInterface {
@@ -18,5 +19,6 @@ export interface CustomerPersistenceInterface {
   fullName: string;
   cpf: string;
   phoneNumber: string;
+  birthDate: string;
   customerId: string;
 }

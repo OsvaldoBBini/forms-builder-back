@@ -18,6 +18,7 @@ export class CustomerRepository implements CustomerRepositoryInterface {
       fullName: persistenceData.fullName,
       cpf: persistenceData.cpf,
       phoneNumber: persistenceData.phoneNumber,
+      birthDate: persistenceData.birthDate,
       customerId: persistenceData.customerId,
     };
   }

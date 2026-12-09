@@ -36,6 +36,7 @@ describe('createCustomer handler', () => {
         cpf: mockCpf,
         phoneNumber: '11987654321',
         fullName: 'John Doe',
+        birthDate: '09/12/1990',
       }),
       pathParameters: {
         companyId: mockCompanyId,
@@ -50,12 +51,14 @@ describe('createCustomer handler', () => {
     expect(response.statusCode).toBe(201);
     expect(responseBody.data.customer.cpf).toBe(mockCpf);
     expect(responseBody.data.customer.customerId).toBe('customer-1');
+    expect(responseBody.data.customer.birthDate).toBe('09/12/1990');
     expect(mockCustomerRepository.storeCustomer).toHaveBeenCalledWith({
       companyId: mockCompanyId,
       email: 'john.doe@example.com',
       cpf: mockCpf,
       phoneNumber: '11987654321',
       fullName: 'John Doe',
+      birthDate: '09/12/1990',
     });
   });
 
@@ -66,6 +69,7 @@ describe('createCustomer handler', () => {
         cpf: '123456789',
         phoneNumber: '11987654321',
         fullName: 'John Doe',
+        birthDate: '09/12/1990',
       }),
       pathParameters: {
         companyId: mockCompanyId,
@@ -86,6 +90,7 @@ describe('createCustomer handler', () => {
         cpf: '12345678901',
         phoneNumber: '11987654',
         fullName: 'John Doe',
+        birthDate: '09/12/1990',
       }),
       pathParameters: {
         companyId: mockCompanyId,
@@ -106,6 +111,7 @@ describe('createCustomer handler', () => {
         cpf: '12345678901',
         phoneNumber: '11987654321',
         fullName: 'John Doe',
+        birthDate: '09/12/1990',
       }),
       pathParameters: {
         companyId: mockCompanyId,
@@ -126,6 +132,7 @@ describe('createCustomer handler', () => {
         cpf: '12345678901',
         phoneNumber: '11987654321',
         fullName: 'J',
+        birthDate: '09/12/1990',
       }),
       pathParameters: {
         companyId: mockCompanyId,
@@ -146,6 +153,7 @@ describe('createCustomer handler', () => {
         phoneNumber: '11987654321',
         fullName: 'John Doe',
         email: null,
+        birthDate: '09/12/1990',
       }),
       pathParameters: {
         companyId: mockCompanyId,
