@@ -49,7 +49,7 @@ describe('getFields handler', () => {
     } as unknown as APIGatewayProxyEvent;
 
     const mockFormContent = {
-      aiPrompt: 'Analise as respostas',
+      aiPrompt: { prompt: 'Analise as respostas', enabled: true },
       fields: [
         {
           fieldId: 'field-1',

@@ -36,7 +36,7 @@ describe('updateFields handler', () => {
       fieldId: 'field-1',
       aiAnalysis: { shouldAnalyse: false },
     }];
-    const aiPrompt = 'Analise as respostas';
+    const aiPrompt = { prompt: 'Analise as respostas', enabled: true };
 
     const event = {
       body: JSON.stringify({ fields, aiPrompt }),
@@ -64,7 +64,7 @@ describe('updateFields handler', () => {
       fieldId: 'field-signature',
       aiAnalysis: { shouldAnalyse: false },
     }];
-    const aiPrompt = 'Analise as respostas';
+    const aiPrompt = { prompt: 'Analise as respostas', enabled: true };
 
     const event = {
       body: JSON.stringify({ fields, aiPrompt }),
@@ -85,7 +85,7 @@ describe('updateFields handler', () => {
 
   it('should return unprocessable entity when fields are invalid', async () => {
     const event = {
-      body: JSON.stringify({ fields: [{ fieldId: 'field-1' }], aiPrompt: 'prompt' }),
+      body: JSON.stringify({ fields: [{ fieldId: 'field-1' }], aiPrompt: { prompt: 'prompt', enabled: true } }),
       pathParameters: {
         companyId: 'company-123',
         formId: 'form-456',
@@ -100,7 +100,7 @@ describe('updateFields handler', () => {
 
   it('should reject prompts longer than 3000 characters', async () => {
     const event = {
-      body: JSON.stringify({ fields: [], aiPrompt: 'a'.repeat(3001) }),
+      body: JSON.stringify({ fields: [], aiPrompt: { prompt: 'a'.repeat(3001), enabled: true } }),
       pathParameters: { companyId: 'company-123', formId: 'form-456' },
     } as unknown as APIGatewayProxyEvent;
 

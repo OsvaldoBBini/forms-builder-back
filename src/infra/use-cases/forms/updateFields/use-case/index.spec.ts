@@ -21,7 +21,7 @@ describe('UpdateFieldsUseCase', () => {
       fieldId: 'field-1',
       aiAnalysis: { shouldAnalyse: false },
     }];
-    const aiPrompt = 'Analise as respostas';
+    const aiPrompt = { prompt: 'Analise as respostas', enabled: true };
 
     const useCase = new UpdateFieldsUseCase(mockFileStoreGateway);
     await useCase.execute({ companyId: 'company-123', formId: 'form-456', fields, aiPrompt });

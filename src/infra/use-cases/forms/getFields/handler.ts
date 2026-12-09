@@ -17,7 +17,7 @@ export const handler = functionWrapper('getFields', async ({ event, logger }) =>
     body: JSON.stringify({
       data: {
         fields: formContent?.fields ?? [],
-        aiPrompt: formContent?.aiPrompt ?? '',
+        aiPrompt: formContent?.aiPrompt ?? { prompt: '', enabled: false },
       }
     }),
   };

@@ -1,7 +1,6 @@
 import type { Logger } from '@aws-lambda-powertools/logger';
 import type { BedrockGatewayInterface } from '../../../../adapters/bedrock/index.js';
 import type { FileStoreGatewayInterface } from '../../../../adapters/fileStore/index.js';
-import type { IField } from '../../../../domain/entities/form/form.js';
 import type { FormFieldsContent } from '../../../../domain/entities/form/formContent.js';
 import { formFieldsContentSchema } from '../../../../domain/entities/form/formContent.js';
 import { RequestValidationError, ResourceNotFoundError } from '../../../../../errors/errorManager.js';
@@ -42,12 +41,12 @@ export class ProcessResponsesUseCase {
       return field.aiAnalysis.shouldAnalyse ? [{ field, submittedAnswer }] : [];
     });
 
-    if (answersToAnalyze.length === 0) {
+    if (!formContent.aiPrompt.enabled || answersToAnalyze.length === 0) {
       return null;
     }
 
     const bedrockInput = {
-      prompt: formContent.aiPrompt,
+      prompt: formContent.aiPrompt.prompt,
       question: 'Perguntas e respostas do formulário',
       answer: JSON.stringify(answersToAnalyze.map(({ field, submittedAnswer }) => ({
         fieldId: field.fieldId,
@@ -69,14 +68,10 @@ export class ProcessResponsesUseCase {
 
   private async getFormContent(companyId: string, formId: string): Promise<FormFieldsContent> {
     const fieldAddress = `${this.fileStoreGateway.bucketName}/${companyId}/fields/${formId}/fields.json`;
-    const formContent = await this.fileStoreGateway.getJsonFile<FormFieldsContent | IField[]>(fieldAddress);
+    const formContent = await this.fileStoreGateway.getJsonFile<FormFieldsContent>(fieldAddress);
 
     if (!formContent) {
       throw new ResourceNotFoundError('Form fields were not found');
-    }
-
-    if (Array.isArray(formContent)) {
-      throw new RequestValidationError('Form AI prompt is not configured');
     }
 
     const parsedFormContent = formFieldsContentSchema.safeParse(formContent);

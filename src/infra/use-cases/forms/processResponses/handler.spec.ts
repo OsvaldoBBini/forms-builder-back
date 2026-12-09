@@ -48,7 +48,7 @@ describe('process responses handler', () => {
 
   it('accepts multiple answers and returns one unified analysis', async () => {
     mockFileStoreGateway.getJsonFile.mockResolvedValue({
-      aiPrompt: 'Analise as respostas em conjunto',
+      aiPrompt: { prompt: 'Analise as respostas em conjunto', enabled: true },
       fields: [
         {
           fieldId: 'field-1',
@@ -99,7 +99,7 @@ describe('process responses handler', () => {
       aiAnalysis: { shouldAnalyse: true },
     }));
     mockFileStoreGateway.getJsonFile.mockResolvedValue({
-      aiPrompt: 'Analise',
+      aiPrompt: { prompt: 'Analise', enabled: true },
       fields,
     });
     mockBedrockGateway.analyzeResponse.mockResolvedValue('Analise unificada');

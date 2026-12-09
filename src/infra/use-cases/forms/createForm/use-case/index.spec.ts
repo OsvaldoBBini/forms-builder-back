@@ -32,13 +32,13 @@ describe('CreateFormUseCase', () => {
     const result = await useCase.execute({
       companyId: 'company-123',
       formName: 'Lead Form',
-      aiPrompt: 'Analise as respostas',
+      aiPrompt: { prompt: 'Analise as respostas', enabled: true },
       fields,
     });
 
     expect(mockFileStoreGateway.storeJsonFile).toHaveBeenCalledWith(
       expect.stringContaining('test-bucket/company-123/fields/'),
-      JSON.stringify({ fields, aiPrompt: 'Analise as respostas' })
+      JSON.stringify({ fields, aiPrompt: { prompt: 'Analise as respostas', enabled: true } })
     );
     expect(mockFormsRepository.storeForm).toHaveBeenCalledWith(
       expect.objectContaining({

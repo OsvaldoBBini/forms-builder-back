@@ -15,7 +15,7 @@ export class CreateFormUseCase {
   async execute({ companyId, formName, aiPrompt, fields }: {
     companyId: string; 
     formName: string; 
-    aiPrompt: string;
+    aiPrompt: CreateFormInput['aiPrompt'];
     fields: CreateFormInput['fields'] }): Promise<string> {
 
     const formId = crypto.randomUUID();

@@ -48,7 +48,7 @@ describe('createForm handler', () => {
     const event = {
       body: JSON.stringify({
         formName: 'Lead Form',
-        aiPrompt: 'Analise as respostas',
+        aiPrompt: { prompt: 'Analise as respostas', enabled: true },
         fields,
       }),
       pathParameters: {
@@ -64,7 +64,7 @@ describe('createForm handler', () => {
 
     expect(mockFileStoreGateway.storeJsonFile).toHaveBeenCalledWith(
       expect.stringContaining('test-bucket/company-123/fields/'),
-      JSON.stringify({ fields, aiPrompt: 'Analise as respostas' })
+      JSON.stringify({ fields, aiPrompt: { prompt: 'Analise as respostas', enabled: true } })
     );
 
     expect(mockFormsRepository.storeForm).toHaveBeenCalledWith(
@@ -88,7 +88,7 @@ describe('createForm handler', () => {
     const event = {
       body: JSON.stringify({
         formName: 'Contract Form',
-        aiPrompt: 'Analise as respostas',
+        aiPrompt: { prompt: 'Analise as respostas', enabled: true },
         fields,
       }),
       pathParameters: {
@@ -103,7 +103,7 @@ describe('createForm handler', () => {
     expect(responseBody.data.form).toEqual(expect.any(String));
     expect(mockFileStoreGateway.storeJsonFile).toHaveBeenCalledWith(
       expect.stringContaining('test-bucket/company-123/fields/'),
-      JSON.stringify({ fields, aiPrompt: 'Analise as respostas' })
+      JSON.stringify({ fields, aiPrompt: { prompt: 'Analise as respostas', enabled: true } })
     );
   });
 
@@ -111,7 +111,7 @@ describe('createForm handler', () => {
     const event = {
       body: JSON.stringify({
         formName: 'Lead Form',
-        aiPrompt: 'a'.repeat(3001),
+        aiPrompt: { prompt: 'a'.repeat(3001), enabled: true },
         fields: [],
       }),
       pathParameters: { companyId: 'company-123' },

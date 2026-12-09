@@ -21,7 +21,7 @@ describe('ProcessResponsesUseCase', () => {
 
   it('analyzes all selected answers once with the form prompt', async () => {
     fileStoreGateway.getJsonFile.mockResolvedValue({
-      aiPrompt: 'Analise as respostas em conjunto',
+      aiPrompt: { prompt: 'Analise as respostas em conjunto', enabled: true },
       fields: [
         {
           fieldId: 'field-1',
@@ -96,7 +96,7 @@ describe('ProcessResponsesUseCase', () => {
 
   it('rejects unknown field IDs without invoking Bedrock', async () => {
     fileStoreGateway.getJsonFile.mockResolvedValue({
-      aiPrompt: 'Analise',
+      aiPrompt: { prompt: 'Analise', enabled: true },
       fields: [{
         fieldId: 'field-1',
         label: 'Pergunta',
@@ -134,7 +134,7 @@ describe('ProcessResponsesUseCase', () => {
 
   it('rejects duplicate submitted field IDs', async () => {
     fileStoreGateway.getJsonFile.mockResolvedValue({
-      aiPrompt: 'Analise',
+      aiPrompt: { prompt: 'Analise', enabled: true },
       fields: [{
         fieldId: 'field-1',
         label: 'Pergunta',
@@ -163,7 +163,7 @@ describe('ProcessResponsesUseCase', () => {
       fieldType: 'shortAnswer' as const,
       aiAnalysis: { shouldAnalyse: false },
     }));
-    fileStoreGateway.getJsonFile.mockResolvedValue({ aiPrompt: 'Analyze', fields });
+    fileStoreGateway.getJsonFile.mockResolvedValue({ aiPrompt: { prompt: 'Analyze', enabled: true }, fields });
 
     const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway, logger);
     const result = await useCase.execute({
@@ -176,21 +176,26 @@ describe('ProcessResponsesUseCase', () => {
     expect(bedrockGateway.analyzeResponse).not.toHaveBeenCalled();
   });
 
-  it('rejects legacy field files without a form prompt', async () => {
-    fileStoreGateway.getJsonFile.mockResolvedValue([{
-      fieldId: 'field-1',
-      label: 'Pergunta',
-      fieldType: 'shortAnswer',
-      aiAnalysis: { prompt: 'Prompt antigo', shouldAnalyse: true },
-    }]);
+  it('does not invoke Bedrock when AI is disabled', async () => {
+    fileStoreGateway.getJsonFile.mockResolvedValue({
+      aiPrompt: { prompt: 'Analise', enabled: false },
+      fields: [{
+        fieldId: 'field-1',
+        label: 'Pergunta',
+        fieldType: 'shortAnswer',
+        aiAnalysis: { shouldAnalyse: true },
+      }],
+    });
 
     const useCase = new ProcessResponsesUseCase(fileStoreGateway, bedrockGateway, logger);
-
-    await expect(useCase.execute({
+    const result = await useCase.execute({
       companyId: 'company-123',
       formId: 'form-456',
-      answers: [{ fieldId: 'field-1', answer: 'Answer' }],
-    })).rejects.toThrow('Form AI prompt is not configured');
+      answers: [{ fieldId: 'field-1', answer: 'Resposta' }],
+    });
+
+    expect(result).toBeNull();
     expect(bedrockGateway.analyzeResponse).not.toHaveBeenCalled();
   });
+
 });

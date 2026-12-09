@@ -12,7 +12,7 @@ export class UpdateFieldsUseCase {
     companyId: string;
     formId: string;
     fields: FormFieldsContent['fields'];
-    aiPrompt: string;
+    aiPrompt: FormFieldsContent['aiPrompt'];
   }): Promise<undefined> {
 
     try {

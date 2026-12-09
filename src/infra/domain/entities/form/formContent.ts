@@ -1,8 +1,11 @@
 import z from 'zod';
 import { fieldOptionSchema, fieldTypeSchema } from './form.js';
 
-export const formAiPromptSchema = z.string().max(3000, {
-  message: 'AI prompt must be at most 3000 characters long.',
+export const formAiPromptSchema = z.object({
+  prompt: z.string().max(3000, {
+    message: 'O prompt deve ter no máximo 3000 caracteres',
+  }),
+  enabled: z.boolean(),
 });
 
 export const formFieldContentSchema = z.object({
