@@ -259,6 +259,13 @@ functions:
 resources:
   Resources:
 
+    HttpApiStage:
+      Type: AWS::ApiGatewayV2::Stage
+      Properties:
+        DefaultRouteSettings:
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 3
+
     S3Bucket:
       Type: AWS::S3::Bucket
       Properties:
