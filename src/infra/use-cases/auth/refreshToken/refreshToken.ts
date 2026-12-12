@@ -10,7 +10,7 @@ export const handler = functionWrapper('refreshToken', async ({ event, logger })
   logger.info('Refresh token process started');
   const { refreshToken } = refreshTokenSchema.parse(JSON.parse(event.body || ''));
 
-  logger.info({ message: 'Input validation successful', refreshToken });
+  logger.info({ message: 'Refresh token input validation successful' });
   const authResult = await authGateway.refreshToken(refreshToken);
 
   if (!authResult) {

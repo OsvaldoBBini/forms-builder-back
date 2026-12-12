@@ -14,10 +14,10 @@ export const handler = functionWrapper('accountConfirmation', async ({ event, lo
     confirmationCode
   } = accountConfirmationSchema.parse(JSON.parse(event.body || ''));
 
-  logger.info({ message: 'Input validation successful', email });
+  logger.info({ message: 'Account confirmation input validation successful' });
   await authGateway.confirmAccount({ email, confirmationCode });
 
-  logger.info({ message: 'Account confirmed successfully', email });
+  logger.info({ message: 'Account confirmed successfully' });
   return {
     statusCode: 200,
     body: JSON.stringify({ data: { user: { email } } })

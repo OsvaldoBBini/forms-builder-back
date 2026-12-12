@@ -32,7 +32,11 @@ export const handler = functionWrapper('updateCustomer', async ({ event, logger 
     birthDate,
   } = updateCustomerSchema.parse(JSON.parse(event.body || ''));
 
-  logger.info({ message: 'Input validation successful', email, fullName, cpf, phoneNumber });
+  logger.info({
+    message: 'Customer input validation successful',
+    companyId: authorizedCompanyId,
+    customerId,
+  });
 
   const customer = await updateCustomerUseCase.execute({ companyId: authorizedCompanyId, customerId, email, cpf, phoneNumber, fullName, birthDate });
 

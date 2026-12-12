@@ -27,7 +27,7 @@ export const handler = functionWrapper('createCustomer', async ({ event, logger 
     birthDate,
   } = createCustomerSchema.parse(JSON.parse(event.body || ''));
 
-  logger.info({ message: 'Input validation successful', email, fullName, cpf, phoneNumber });
+  logger.info({ message: 'Customer input validation successful', companyId: authorizedCompanyId });
 
   const customer = await createCustomerUseCase.execute({ companyId: authorizedCompanyId, email, cpf, phoneNumber, fullName, birthDate });
 

@@ -10,10 +10,10 @@ export const handler = functionWrapper('changePasswordConfirmationCode', async (
   logger.info('Change password confirmation code process started');
   const { email } = changePasswordConfirmationCodeSchema.parse(JSON.parse(event.body || ''));
 
-  logger.info({ message: 'Input validation successful', email });
+  logger.info({ message: 'Password reset input validation successful' });
   await authGateway.changePasswordConfirmationCode(email);
 
-  logger.info({ message: 'Password reset confirmation code sent successfully', email });
+  logger.info({ message: 'Password reset confirmation code sent successfully' });
   return {
     statusCode: 200,
     body: JSON.stringify({ data: { user: { email } } })

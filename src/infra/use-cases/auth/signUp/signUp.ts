@@ -30,7 +30,7 @@ export const handler = functionWrapper('signUp', async ({ event, logger }) => {
     fullName
   } = signUpSchema.parse(JSON.parse(event.body || ''));
 
-  logger.info({ message: 'Input validation successful', email, fullName });
+  logger.info({ message: 'Sign-up input validation successful' });
   const { userId } = await authGateway.signUp({ email, password, fullName });
 
   return {

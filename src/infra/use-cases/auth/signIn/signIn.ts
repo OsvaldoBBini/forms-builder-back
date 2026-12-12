@@ -11,7 +11,7 @@ export const handler = functionWrapper('signIn', async ({ event, logger }) => {
   logger.info('Sign in process started');
   const { email, password } = signInSchema.parse(JSON.parse(event.body || ''));
 
-  logger.info({ message: 'Input validation successful', email });
+  logger.info({ message: 'Sign-in input validation successful' });
   const authResult = await authGateway.signIn({ email, password });
 
   if (!authResult) {
@@ -21,7 +21,7 @@ export const handler = functionWrapper('signIn', async ({ event, logger }) => {
     };
   }
 
-  logger.info({ message: 'User authenticated successfully', email });
+  logger.info({ message: 'User authenticated successfully' });
   return {
     statusCode: 200,
     body: JSON.stringify({

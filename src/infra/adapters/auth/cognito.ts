@@ -20,7 +20,7 @@ export class CognitoGateway implements AuthGatewayInterface {
   async signUp(signUpData: SignUpInterface): Promise<{ userId: string | undefined }> {
     const { email, password, fullName } = signUpData;
     
-    logger.debug({ message: 'Sending SignUp command to Cognito', email });
+    logger.debug({ message: 'Sending SignUp command to Cognito' });
     const command = new SignUpCommand({
       ClientId: this.clientId,
       Username: email,
@@ -34,7 +34,7 @@ export class CognitoGateway implements AuthGatewayInterface {
 
     const { UserSub } = await this.cognitoClient.send(command);
     
-    logger.info({ message: 'User registered successfully', userId: UserSub, email });
+    logger.info({ message: 'User registered successfully', userId: UserSub });
     return { userId: UserSub };
   }
 
@@ -52,7 +52,7 @@ export class CognitoGateway implements AuthGatewayInterface {
     const { AuthenticationResult } = await this.cognitoClient.send(command);
     
     if (!AuthenticationResult) {
-      logger.error({ message: 'Authentication failed: No authentication result returned', email });
+      logger.error({ message: 'Authentication failed: No authentication result returned' });
       return undefined;
     }
     
@@ -63,7 +63,7 @@ export class CognitoGateway implements AuthGatewayInterface {
   }
 
   async refreshToken(refreshToken: string): Promise<AccessPayloadInterface | undefined> {
-    logger.debug({ message: 'Sending InitiateAuth command to Cognito', refreshToken });
+    logger.debug({ message: 'Sending InitiateAuth command to Cognito' });
     const command = new InitiateAuthCommand({
       ClientId: this.clientId,
       AuthFlow: 'REFRESH_TOKEN_AUTH',
@@ -74,7 +74,7 @@ export class CognitoGateway implements AuthGatewayInterface {
     
     const { AuthenticationResult } = await this.cognitoClient.send(command);
     if (!AuthenticationResult) {
-      logger.error({ message: 'Refresh token is invalid or has expired', refreshToken });
+      logger.error({ message: 'Refresh token is invalid or has expired' });
       return undefined;
     }
 
@@ -87,7 +87,7 @@ export class CognitoGateway implements AuthGatewayInterface {
   async changePassword(changePasswordData: ChangePasswordInterface): Promise<void> {
     const { email, confirmationCode, newPassword } = changePasswordData;
 
-    logger.debug({ message: 'Sending ConfirmForgotPassword command to Cognito', email });
+    logger.debug({ message: 'Sending ConfirmForgotPassword command to Cognito' });
     const command = new ConfirmForgotPasswordCommand({
       ClientId: this.clientId,
       Username: email,
@@ -100,7 +100,7 @@ export class CognitoGateway implements AuthGatewayInterface {
 
     
   async changePasswordConfirmationCode(email: string): Promise<void> {
-    logger.debug({ message: 'Sending ForgotPassword command to Cognito', email });
+    logger.debug({ message: 'Sending ForgotPassword command to Cognito' });
     const command = new ForgotPasswordCommand({
       ClientId: this.clientId,
       Username: email,
@@ -112,7 +112,7 @@ export class CognitoGateway implements AuthGatewayInterface {
   async confirmAccount(confirmAccountData: ConfirmAccountInterface): Promise<void> {
     const { email, confirmationCode } = confirmAccountData;
 
-    logger.debug({ message: 'Sending ConfirmSignUp command to Cognito', email });
+    logger.debug({ message: 'Sending ConfirmSignUp command to Cognito' });
     const command = new ConfirmSignUpCommand({
       ClientId: this.clientId,
       Username: email,
@@ -123,7 +123,7 @@ export class CognitoGateway implements AuthGatewayInterface {
   }
 
   async resendConfirmationCode(email: string): Promise<void> {
-    logger.debug({ message: 'Sending ResendConfirmationCode command to Cognito', email });
+    logger.debug({ message: 'Sending ResendConfirmationCode command to Cognito' });
     const command = new ResendConfirmationCodeCommand({
       ClientId: this.clientId,
       Username: email,

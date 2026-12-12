@@ -12,10 +12,10 @@ export const handler = functionWrapper('resendConfirmationCode', async ({ event,
     email
   } = resendConfirmationCodeSchema.parse(JSON.parse(event.body || ''));
 
-  logger.info({ message: 'Input validation successful', email });
+  logger.info({ message: 'Resend confirmation input validation successful' });
   await authGateway.resendConfirmationCode(email);
 
-  logger.info({ message: 'Confirmation code resent successfully', email });
+  logger.info({ message: 'Confirmation code resent successfully' });
   return {
     statusCode: 200,
     body: JSON.stringify({ data: { message: 'Confirmation code sent to email' } })
