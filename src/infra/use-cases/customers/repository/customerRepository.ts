@@ -35,6 +35,22 @@ export class CustomerRepository implements CustomerRepositoryInterface {
     }
   }
 
+  async getCustomerByCompanyIdAndCustomerId(
+    companyId: string,
+    customerId: string,
+  ): Promise<CustomerDomainInterface | null> {
+    try {
+      const response = await this.dbGateway.get<CustomerPersistenceInterface>(
+        `COMPANY#${companyId}#CUSTOMERS`,
+        `CUSTOMER#${customerId}`,
+      );
+
+      return response ? this.mapCustomerData(response) : null;
+    } catch (e) {
+      throw new DatabaseError(String(e));
+    }
+  }
+
   async storeCustomer(customerData: CustomerInterface): Promise<string> {
     try {
       const customerId = crypto.randomUUID();

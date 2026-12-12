@@ -7,4 +7,14 @@ export interface FileStoreGatewayInterface {
   deleteFile: (fileName: string) => Promise<void>;
 }
 
+export interface PresignedUploadGatewayInterface {
+  bucketName: string;
+  createPresignedUploadUrl: (
+    fileName: string,
+    contentType: string,
+    expiresInSeconds: number,
+  ) => Promise<string>;
+}
+
 export const fileStoreGateway: FileStoreGatewayInterface = new S3Gateway();
+export const presignedUploadGateway: PresignedUploadGatewayInterface = new S3Gateway();

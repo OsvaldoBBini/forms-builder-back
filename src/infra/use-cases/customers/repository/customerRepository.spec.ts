@@ -99,6 +99,37 @@ describe('CustomerRepository', () => {
     expect(mockDbGateway.query).toHaveBeenCalledWith({ partitionKey: `COMPANY#${companyId}#CUSTOMERS` });
   });
 
+  it('should get a customer scoped to its company', async () => {
+    const companyId = 'company-123';
+    const customerId = 'customer-456';
+    mockDbGateway.get.mockResolvedValueOnce({
+      PK: `COMPANY#${companyId}#CUSTOMERS`,
+      SK: `CUSTOMER#${customerId}`,
+      companyId,
+      customerId,
+      email: 'john@example.com',
+      cpf: '12345678901',
+      phoneNumber: '11987654321',
+      fullName: 'John Doe',
+      birthDate: '09/12/1990',
+    });
+
+    const result = await repository.getCustomerByCompanyIdAndCustomerId(companyId, customerId);
+
+    expect(result).toEqual(expect.objectContaining({ companyId, customerId, fullName: 'John Doe' }));
+    expect(mockDbGateway.get).toHaveBeenCalledWith(
+      `COMPANY#${companyId}#CUSTOMERS`,
+      `CUSTOMER#${customerId}`,
+    );
+  });
+
+  it('should return null when the customer does not belong to the company', async () => {
+    mockDbGateway.get.mockResolvedValueOnce(null);
+
+    await expect(repository.getCustomerByCompanyIdAndCustomerId('company-123', 'customer-456'))
+      .resolves.toBeNull();
+  });
+
   it('should update customer successfully', async () => {
     const companyId = 'company-123';
     const customerId = 'customer-12345';

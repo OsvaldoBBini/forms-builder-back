@@ -28,7 +28,9 @@
     "@aws-sdk/credential-provider-ini": "3.973.33",
     "@aws-sdk/credential-provider-node": "3.972.100",
     "@aws-sdk/lib-dynamodb": "^3.645.0",
+    "@aws-sdk/s3-request-presigner": "3.1164.0",
     "@aws-sdk/token-providers": "3.1183.0",
+    "@smithy/core": "3.42.1",
     "zod": "^4.1.12"
   }
 }

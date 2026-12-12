@@ -1,7 +1,8 @@
 import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { type FileStoreGatewayInterface } from './index.js';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { type FileStoreGatewayInterface, type PresignedUploadGatewayInterface } from './index.js';
 
-export class S3Gateway implements FileStoreGatewayInterface {
+export class S3Gateway implements FileStoreGatewayInterface, PresignedUploadGatewayInterface {
 
   private readonly s3Client: S3Client;
   public bucketName: string;
@@ -29,6 +30,20 @@ export class S3Gateway implements FileStoreGatewayInterface {
     });
 
     await this.s3Client.send(command);
+  }
+
+  async createPresignedUploadUrl(
+    fileName: string,
+    contentType: string,
+    expiresInSeconds: number,
+  ): Promise<string> {
+    const command = new PutObjectCommand({
+      Bucket: this.bucketName,
+      Key: fileName,
+      ContentType: contentType,
+    });
+
+    return getSignedUrl(this.s3Client, command, { expiresIn: expiresInSeconds });
   }
 
   async getJsonFile<T>(fileName: string): Promise<T | null> {
