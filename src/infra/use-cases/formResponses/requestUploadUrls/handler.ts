@@ -1,9 +1,9 @@
 import z from 'zod';
-import { databaseGateway } from '../../../../adapters/database/index.js';
-import { CustomerRepository } from '../../../customers/repository/customerRepository.js';
-import { presignedUploadGateway } from '../../../../adapters/fileStore/index.js';
-import { authorizeFormAccess } from '../../../../utils/authorization/resourceAuthorization.js';
-import { functionWrapper } from '../../../../utils/functionWrapper.js';
+import { databaseGateway } from '../../../adapters/database/index.js';
+import { CustomerRepository } from '../../customers/repository/customerRepository.js';
+import { presignedUploadGateway } from '../../../adapters/fileStore/index.js';
+import { authorizeFormAccess } from '../../../utils/authorization/resourceAuthorization.js';
+import { functionWrapper } from '../../../utils/functionWrapper.js';
 import { RequestUploadUrlsUseCase } from './use-case/index.js';
 
 const pathParametersSchema = z.object({

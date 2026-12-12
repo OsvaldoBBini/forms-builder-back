@@ -68,6 +68,16 @@ export class DynamoGateway implements DatabaseGatewayInterface<QueryFilters> {
     await this.dbClient.send(command);
   }
 
+  public async putIfAbsent<T extends Record<string, any>>(item: T): Promise<void> {
+    const command = new PutCommand({
+      TableName: this.tableName,
+      Item: item,
+      ConditionExpression: 'attribute_not_exists(PK) AND attribute_not_exists(SK)',
+    });
+
+    await this.dbClient.send(command);
+  }
+
   private updateExpression = (keys: string[]) => `SET ${keys.map((k) => `#${k} = :${k}`).join(', ')}`;
   private expressionAttributeNames = (keys: string[]) => keys.reduce((acc, k) => ({ ...acc, [`#${k}`]: k }), {});
   private expressionAttributeValues = (keys: string[], updates: Record<string, any>) => keys.reduce((acc, k) => ({ ...acc, [`:${k}`]: updates[k] }), {});

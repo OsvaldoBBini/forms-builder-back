@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import type { PresignedUploadGatewayInterface } from '../../../../../adapters/fileStore/index.js';
-import type { CustomerRepositoryInterface } from '../../../../../domain/entities/customer/customerRepository.js';
-import { ResourceNotFoundError } from '../../../../../../errors/errorManager.js';
+import type { PresignedUploadGatewayInterface } from '../../../../adapters/fileStore/index.js';
+import type { CustomerRepositoryInterface } from '../../../../domain/entities/customer/customerRepository.js';
+import { ResourceNotFoundError } from '../../../../../errors/errorManager.js';
 
 const uploadUrlExpirationSeconds = 300;
 

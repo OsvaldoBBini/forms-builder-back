@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { APIGatewayProxyEvent, Context } from 'aws-lambda';
-import { RequestValidationError } from '../../../../../errors/errorManager.js';
+import { RequestValidationError } from '../../../../errors/errorManager.js';
 import { handler } from './handler.js';
 
 const {
@@ -18,15 +18,15 @@ const {
   mockAuthorizeFormAccess: vi.fn(),
 }));
 
-vi.mock('../../../../adapters/database/index.js', () => ({
+vi.mock('../../../adapters/database/index.js', () => ({
   databaseGateway: mockDatabaseGateway,
 }));
 
-vi.mock('../../../../adapters/fileStore/index.js', () => ({
+vi.mock('../../../adapters/fileStore/index.js', () => ({
   presignedUploadGateway: mockPresignedUploadGateway,
 }));
 
-vi.mock('../../../../utils/authorization/resourceAuthorization.js', () => ({
+vi.mock('../../../utils/authorization/resourceAuthorization.js', () => ({
   authorizeFormAccess: mockAuthorizeFormAccess,
 }));
 

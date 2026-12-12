@@ -1,8 +1,22 @@
-import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+  HeadObjectCommand,
+  S3ServiceException,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { type FileStoreGatewayInterface, type PresignedUploadGatewayInterface } from './index.js';
+import {
+  type FileStoreGatewayInterface,
+  type FormResponseFileStoreGatewayInterface,
+  type PresignedUploadGatewayInterface,
+} from './index.js';
 
-export class S3Gateway implements FileStoreGatewayInterface, PresignedUploadGatewayInterface {
+export class S3Gateway implements
+  FileStoreGatewayInterface,
+  PresignedUploadGatewayInterface,
+  FormResponseFileStoreGatewayInterface {
 
   private readonly s3Client: S3Client;
   public bucketName: string;
@@ -44,6 +58,46 @@ export class S3Gateway implements FileStoreGatewayInterface, PresignedUploadGate
     });
 
     return getSignedUrl(this.s3Client, command, { expiresIn: expiresInSeconds });
+  }
+
+  async getObjectMetadata(fileName: string): Promise<{
+    contentLength: number;
+    contentType: string | undefined;
+  } | null> {
+    try {
+      const response = await this.s3Client.send(new HeadObjectCommand({
+        Bucket: this.bucketName,
+        Key: fileName,
+      }));
+
+      return {
+        contentLength: response.ContentLength ?? 0,
+        contentType: response.ContentType,
+      };
+    } catch (error) {
+      if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  async getBinaryFile(fileName: string): Promise<Uint8Array | null> {
+    const response = await this.s3Client.send(new GetObjectCommand({
+      Bucket: this.bucketName,
+      Key: fileName,
+    }));
+
+    return response.Body ? response.Body.transformToByteArray() : null;
+  }
+
+  async storeBinaryFile(fileName: string, content: Uint8Array, contentType: string): Promise<void> {
+    await this.s3Client.send(new PutObjectCommand({
+      Bucket: this.bucketName,
+      Key: fileName,
+      Body: content,
+      ContentType: contentType,
+    }));
   }
 
   async getJsonFile<T>(fileName: string): Promise<T | null> {

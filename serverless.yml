@@ -257,10 +257,21 @@ functions:
       FIELDS_BUCKET: !Ref S3Bucket
 
   request-response-upload-urls-service:
-    handler: src/infra/use-cases/forms/responses/requestUploadUrls/handler.handler
+    handler: src/infra/use-cases/formResponses/requestUploadUrls/handler.handler
     events:
       - httpApi:
           path: /companies/{companyId}/customers/{customerId}/forms/{formId}/responses/upload-urls
+          method: POST
+          authorizer:
+            name: CognitoAuthorizer
+    environment:
+      FIELDS_BUCKET: !Ref S3Bucket
+
+  submit-form-response-service:
+    handler: src/infra/use-cases/formResponses/submitResponse/handler.handler
+    events:
+      - httpApi:
+          path: /companies/{companyId}/customers/{customerId}/forms/{formId}/responses
           method: POST
           authorizer:
             name: CognitoAuthorizer

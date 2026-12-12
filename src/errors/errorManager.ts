@@ -10,6 +10,7 @@ import {
   ExpiredCodeException
 } from '@aws-sdk/client-cognito-identity-provider';
 import { NoSuchKey, NoSuchBucket, AccessDenied as BucketAccessDenied } from '@aws-sdk/client-s3';
+import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 
 
 export class DatabaseError extends Error {
@@ -78,6 +79,10 @@ export class ErrorManager {
 
     if (e instanceof ResourceNotFoundError) {
       return this.throwError(404, e.message);
+    }
+
+    if (e instanceof ConditionalCheckFailedException) {
+      return this.throwError(409, 'This response has already been saved');
     }
 
     if (e instanceof NoSuchKey) {
