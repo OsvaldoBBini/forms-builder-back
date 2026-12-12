@@ -8,6 +8,7 @@ const answerValueSchema = z.union([
 
 export const submitResponseSchema = z.object({
   responseId: z.string().uuid(),
+  iaAnalysis: z.string().max(1000).default(''),
   answers: z.array(z.object({
     fieldId: z.string().min(1).max(128),
     answer: answerValueSchema,

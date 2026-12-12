@@ -60,6 +60,7 @@ describe('SubmitResponseUseCase', () => {
       responseId: '5b2bf65d-690f-41c5-862a-3ca80a5c7621',
       operatorUserId: 'operator-123',
       companyCnpj: '12345678000195',
+      iaAnalysis: 'Considerações adicionais da análise',
       answers: [{ fieldId: 'field-1', answer: 'Bem' }],
       consent: {
         accepted: true,
@@ -69,7 +70,7 @@ describe('SubmitResponseUseCase', () => {
       signer: {
         fullName: 'Paciente Teste',
         cpf: '12345678901',
-        birthDate: '1990-01-01',
+        birthDate: '23/05/2001',
       },
       answersConfirmed: true,
     });
@@ -82,13 +83,13 @@ describe('SubmitResponseUseCase', () => {
       snapshotSha256: expect.any(String),
     });
     expect(responseRepository.store).toHaveBeenCalledWith(expect.objectContaining({
-      PK: 'COMPANY#company-123#CUSTOMER#customer-456',
-      SK: 'RESPONSE#5b2bf65d-690f-41c5-862a-3ca80a5c7621',
-      answers: [{ fieldId: 'field-1', answer: 'Bem' }],
+      companyId: 'company-123',
+      customerId: 'customer-456',
+      responseId: '5b2bf65d-690f-41c5-862a-3ca80a5c7621',
       noticeVersion: '2026-12',
       signerName: 'Paciente Teste',
       signerCpf: '12345678901',
-      signerBirthDate: '1990-01-01',
+      signerBirthDate: '23/05/2001',
       companyCnpj: '12345678000195',
       signedAt: '2026-12-12T15:00:00.000Z',
       operatorUserId: 'operator-123',
@@ -96,6 +97,9 @@ describe('SubmitResponseUseCase', () => {
       signatureSha256: result.signatureSha256,
       snapshotSha256: result.snapshotSha256,
     }));
+    const storedRecord = responseRepository.store.mock.calls[0]?.[0];
+    expect(storedRecord).toBeDefined();
+    expect(storedRecord).not.toHaveProperty('answers');
     expect(fileStoreGateway.storeBinaryFile).toHaveBeenCalledTimes(2);
 
     const snapshotCall = fileStoreGateway.storeJsonFile.mock.calls[0];
@@ -106,12 +110,13 @@ describe('SubmitResponseUseCase', () => {
     expect(JSON.parse(snapshotContent)).toMatchObject({
       form: [{ fieldId: 'field-1', label: 'Como está se sentindo?' }],
       answers: [{ fieldId: 'field-1', answer: 'Bem' }],
+      iaAnalysis: 'Considerações adicionais da análise',
       companyCnpj: '12345678000195',
       consent: { accepted: true, noticeVersion: '2026-12' },
       signer: {
         fullName: 'Paciente Teste',
         cpf: '12345678901',
-        birthDate: '1990-01-01',
+        birthDate: '23/05/2001',
         answersConfirmed: true,
         signedAt: '2026-12-12T15:00:00.000Z',
       },
@@ -133,17 +138,117 @@ describe('SubmitResponseUseCase', () => {
       responseId: '5b2bf65d-690f-41c5-862a-3ca80a5c7621',
       operatorUserId: 'operator-123',
       companyCnpj: '12345678000195',
+      iaAnalysis: '',
       answers: [{ fieldId: 'unknown-field', answer: 'Bem' }],
       consent: { accepted: true, noticeVersion: '2026-12', noticeText: 'Aviso' },
       signer: {
         fullName: 'Paciente Teste',
         cpf: '12345678901',
-        birthDate: '1990-01-01',
+        birthDate: '23/05/2001',
       },
       answersConfirmed: true,
     })).rejects.toThrow('One or more fieldIds do not belong to this form');
 
     expect(responseRepository.store).not.toHaveBeenCalled();
     expect(fileStoreGateway.storeJsonFile).not.toHaveBeenCalled();
+  });
+
+  it('rejects answers that do not match the field type and configured options', async () => {
+    fileStoreGateway.getJsonFile.mockResolvedValue({
+      fields: [{
+        fieldId: 'field-1',
+        label: 'Selecione uma opção',
+        fieldType: 'radioSelection',
+        options: [{ value: 'yes', index: '0' }],
+        aiAnalysis: { shouldAnalyse: false },
+      }],
+      aiPrompt: { prompt: '', enabled: false },
+    });
+    const useCase = new SubmitResponseUseCase(
+      responseRepository as any,
+      customerRepository as any,
+      fileStoreGateway as any,
+    );
+
+    await expect(useCase.execute({
+      companyId: 'company-123',
+      customerId: 'customer-456',
+      formId: 'form-789',
+      responseId: '5b2bf65d-690f-41c5-862a-3ca80a5c7621',
+      operatorUserId: 'operator-123',
+      companyCnpj: '12345678000195',
+      iaAnalysis: '',
+      answers: [{ fieldId: 'field-1', answer: 'no' }],
+      consent: { accepted: true, noticeVersion: '2026-12', noticeText: 'Aviso' },
+      signer: {
+        fullName: 'Paciente Teste',
+        cpf: '12345678901',
+        birthDate: '23/05/2001',
+      },
+      answersConfirmed: true,
+    })).rejects.toThrow('Answer for field field-1 must be one of its options');
+
+    expect(responseRepository.store).not.toHaveBeenCalled();
+    expect(fileStoreGateway.storeJsonFile).not.toHaveBeenCalled();
+  });
+
+  it('accepts text, single-choice and multiple-choice answers in their expected formats', async () => {
+    fileStoreGateway.getJsonFile.mockResolvedValue({
+      fields: [
+        {
+          fieldId: 'text-field',
+          label: 'Descreva',
+          fieldType: 'longAnswer',
+          aiAnalysis: { shouldAnalyse: false },
+        },
+        {
+          fieldId: 'single-field',
+          label: 'Selecione uma opção',
+          fieldType: 'radioSelection',
+          options: [{ value: 'yes', index: '0' }],
+          aiAnalysis: { shouldAnalyse: false },
+        },
+        {
+          fieldId: 'multiple-field',
+          label: 'Selecione sintomas',
+          fieldType: 'checkbox',
+          options: [
+            { value: 'fever', index: '0' },
+            { value: 'cough', index: '1' },
+          ],
+          aiAnalysis: { shouldAnalyse: false },
+        },
+      ],
+      aiPrompt: { prompt: '', enabled: false },
+    });
+    const useCase = new SubmitResponseUseCase(
+      responseRepository as any,
+      customerRepository as any,
+      fileStoreGateway as any,
+    );
+
+    await useCase.execute({
+      companyId: 'company-123',
+      customerId: 'customer-456',
+      formId: 'form-789',
+      responseId: '5b2bf65d-690f-41c5-862a-3ca80a5c7621',
+      operatorUserId: 'operator-123',
+      companyCnpj: '12345678000195',
+      iaAnalysis: '',
+      answers: [
+        { fieldId: 'text-field', answer: 'Sintomas começaram ontem.' },
+        { fieldId: 'single-field', answer: 'yes' },
+        { fieldId: 'multiple-field', answer: ['fever', 'cough'] },
+      ],
+      consent: { accepted: true, noticeVersion: '2026-12', noticeText: 'Aviso' },
+      signer: {
+        fullName: 'Paciente Teste',
+        cpf: '12345678901',
+        birthDate: '23/05/2001',
+      },
+      answersConfirmed: true,
+    });
+
+    expect(responseRepository.store).toHaveBeenCalledOnce();
   });
 });

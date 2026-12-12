@@ -278,6 +278,37 @@ functions:
     environment:
       FIELDS_BUCKET: !Ref S3Bucket
 
+  list-customer-form-responses-service:
+    handler: src/infra/use-cases/formResponses/listCustomerResponses/handler.handler
+    events:
+      - httpApi:
+          path: /companies/{companyId}/customers/{customerId}/responses
+          method: GET
+          authorizer:
+            name: CognitoAuthorizer
+
+  get-customer-form-response-service:
+    handler: src/infra/use-cases/formResponses/getResponse/handler.handler
+    events:
+      - httpApi:
+          path: /companies/{companyId}/customers/{customerId}/responses/{responseId}
+          method: GET
+          authorizer:
+            name: CognitoAuthorizer
+    environment:
+      FIELDS_BUCKET: !Ref S3Bucket
+
+  request-form-response-pdf-download-url-service:
+    handler: src/infra/use-cases/formResponses/requestPdfDownloadUrl/handler.handler
+    events:
+      - httpApi:
+          path: /companies/{companyId}/customers/{customerId}/responses/{responseId}/pdf
+          method: GET
+          authorizer:
+            name: CognitoAuthorizer
+    environment:
+      FIELDS_BUCKET: !Ref S3Bucket
+
 resources:
   Resources:
 

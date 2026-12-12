@@ -2,8 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { FormResponseFileStoreGatewayInterface } from '../../../../adapters/fileStore/index.js';
 import type { CustomerRepositoryInterface } from '../../../../domain/entities/customer/customerRepository.js';
 import type { FormResponseRepositoryInterface } from '../../../../domain/entities/formResponse/formResponseRepository.js';
-import type { FormResponseRecord, FormResponseSnapshot } from '../../../../domain/entities/formResponse/response.js';
-import { formFieldsContentSchema } from '../../../../domain/entities/form/formContent.js';
+import type { FormResponseSnapshot, NewFormResponseRecord } from '../../../../domain/entities/formResponse/response.js';
+import { formFieldsContentSchema, type FormFieldsContent } from '../../../../domain/entities/form/formContent.js';
 import { RequestValidationError, ResourceNotFoundError } from '../../../../../errors/errorManager.js';
 import { submitResponseSchema } from '../schema.js';
 import type { z } from 'zod';
@@ -52,10 +52,7 @@ export class SubmitResponseUseCase {
       throw new RequestValidationError('Form fields are invalid');
     }
 
-    const fieldIds = new Set(parsedForm.data.fields.map(({ fieldId }) => fieldId));
-    if (input.answers.some(({ fieldId }) => !fieldIds.has(fieldId))) {
-      throw new RequestValidationError('One or more fieldIds do not belong to this form');
-    }
+    this.validateAnswers(parsedForm.data.fields, input.answers);
 
     const uploadPrefix = `${this.fileStoreGateway.bucketName}/responses/${input.companyId}/${input.customerId}/${input.formId}/${input.responseId}`;
     const pdfUploadKey = `${uploadPrefix}/signed.pdf`;
@@ -81,6 +78,7 @@ export class SubmitResponseUseCase {
       responseId: input.responseId,
       form: parsedForm.data.fields,
       answers: input.answers,
+      iaAnalysis: input.iaAnalysis,
       companyCnpj: input.companyCnpj,
       consent: {
         noticeVersion: input.consent.noticeVersion,
@@ -108,16 +106,13 @@ export class SubmitResponseUseCase {
     ]);
     await this.fileStoreGateway.storeJsonFile(snapshotKey, snapshotContent);
 
-    const record: FormResponseRecord = {
-      PK: `COMPANY#${input.companyId}#CUSTOMER#${input.customerId}`,
-      SK: `RESPONSE#${input.responseId}`,
+    const record: NewFormResponseRecord = {
       entityType: 'FORM_RESPONSE',
       companyId: input.companyId,
       customerId: input.customerId,
       formId: input.formId,
       responseId: input.responseId,
       companyCnpj: input.companyCnpj,
-      answers: input.answers,
       noticeVersion: input.consent.noticeVersion,
       consentAcceptedAt: signedAt,
       signerName: input.signer.fullName,
@@ -174,5 +169,46 @@ export class SubmitResponseUseCase {
       throw new RequestValidationError(`Uploaded ${label} is invalid`);
     }
     return content;
+  }
+
+  private validateAnswers(
+    fields: FormFieldsContent['fields'],
+    answers: SubmitResponseInput['answers'],
+  ): void {
+    const fieldsById = new Map(fields.map((field) => [field.fieldId, field]));
+
+    for (const { fieldId, answer } of answers) {
+      const field = fieldsById.get(fieldId);
+      if (!field) {
+        throw new RequestValidationError('One or more fieldIds do not belong to this form');
+      }
+
+      const options = new Set(field.options?.map(({ value }) => value) ?? []);
+      switch (field.fieldType) {
+        case 'radioSelection':
+        case 'selectField':
+          if (typeof answer !== 'string' || !options.has(answer)) {
+            throw new RequestValidationError(`Answer for field ${fieldId} must be one of its options`);
+          }
+          break;
+        case 'checkbox':
+          if (
+            !Array.isArray(answer) ||
+            new Set(answer).size !== answer.length ||
+            answer.some((value) => !options.has(value))
+          ) {
+            throw new RequestValidationError(`Answer for field ${fieldId} must contain unique valid options`);
+          }
+          break;
+        case 'shortAnswer':
+        case 'longAnswer':
+          if (typeof answer !== 'string') {
+            throw new RequestValidationError(`Answer for field ${fieldId} must be text`);
+          }
+          break;
+        case 'signature':
+          throw new RequestValidationError('Signature fields must be submitted as the signature PNG upload');
+      }
+    }
   }
 }

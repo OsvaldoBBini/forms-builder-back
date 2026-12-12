@@ -60,6 +60,16 @@ export class S3Gateway implements
     return getSignedUrl(this.s3Client, command, { expiresIn: expiresInSeconds });
   }
 
+  async createPresignedDownloadUrl(fileName: string, expiresInSeconds: number): Promise<string> {
+    const command = new GetObjectCommand({
+      Bucket: this.bucketName,
+      Key: fileName,
+      ResponseContentDisposition: 'attachment; filename="anamnesis-response.pdf"',
+    });
+
+    return getSignedUrl(this.s3Client, command, { expiresIn: expiresInSeconds });
+  }
+
   async getObjectMetadata(fileName: string): Promise<{
     contentLength: number;
     contentType: string | undefined;

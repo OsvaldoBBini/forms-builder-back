@@ -18,6 +18,7 @@ export interface PresignedUploadGatewayInterface {
 
 export interface FormResponseFileStoreGatewayInterface
   extends FileStoreGatewayInterface, PresignedUploadGatewayInterface {
+  createPresignedDownloadUrl: (fileName: string, expiresInSeconds: number) => Promise<string>;
   getObjectMetadata: (fileName: string) => Promise<{
     contentLength: number;
     contentType: string | undefined;

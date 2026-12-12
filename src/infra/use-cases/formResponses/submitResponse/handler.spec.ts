@@ -43,7 +43,7 @@ describe('submit response handler', () => {
       email: null,
       cpf: '12345678901',
       phoneNumber: '11987654321',
-      birthDate: '1990-01-01',
+      birthDate: '01/01/1990',
     });
     mockDatabaseGateway.putIfAbsent.mockResolvedValue(undefined);
     mockFileStoreGateway.getJsonFile.mockResolvedValue({
@@ -81,7 +81,7 @@ describe('submit response handler', () => {
         signer: {
           fullName: 'Paciente Teste',
           cpf: '12345678901',
-          birthDate: '1990-01-01',
+          birthDate: '31/02/2001',
         },
         answersConfirmed: true,
       }),
@@ -93,12 +93,16 @@ describe('submit response handler', () => {
     expect(JSON.parse(response.body).data.responseId).toBe('5b2bf65d-690f-41c5-862a-3ca80a5c7621');
     expect(mockAuthorizeFormAccess).toHaveBeenCalledWith(event, 'company-123', 'form-789');
     expect(mockDatabaseGateway.putIfAbsent).toHaveBeenCalledWith(expect.objectContaining({
-      PK: 'COMPANY#company-123#CUSTOMER#customer-456',
+      PK: 'COMPANY#company-123#CUSTOMER#customer-456#RESPONSES',
       companyCnpj: '12345678000195',
       signerCpf: '12345678901',
-      signerBirthDate: '1990-01-01',
+      signerBirthDate: '31/02/2001',
       operatorUserId: 'operator-123',
     }));
+    const snapshotCall = mockFileStoreGateway.storeJsonFile.mock.calls[0];
+    expect(snapshotCall).toBeDefined();
+    if (!snapshotCall) throw new Error('Expected the response snapshot to be stored');
+    expect(JSON.parse(snapshotCall[1]).iaAnalysis).toBe('');
   });
 
   it('rejects malformed or incomplete request data', async () => {
@@ -137,7 +141,35 @@ describe('submit response handler', () => {
         signer: {
           fullName: 'Paciente Teste',
           cpf: signerCpf,
-          birthDate: '1990-01-01',
+          birthDate: '23/05/2001',
+        },
+        answersConfirmed: true,
+      }),
+    } as unknown as APIGatewayProxyEvent;
+
+    const response = await handler(event, {} as Context);
+
+    expect(response.statusCode).toBe(422);
+    expect(mockDatabaseGateway.putIfAbsent).not.toHaveBeenCalled();
+  });
+
+  it('rejects birth dates longer than ten characters', async () => {
+    const event = {
+      pathParameters: {
+        companyId: 'company-123',
+        customerId: 'customer-456',
+        formId: 'form-789',
+      },
+      requestContext: { authorizer: { jwt: { claims: { sub: 'operator-123' } } } },
+      body: JSON.stringify({
+        responseId: '5b2bf65d-690f-41c5-862a-3ca80a5c7621',
+        answers: [{ fieldId: 'field-1', answer: 'Bem' }],
+        consent: { accepted: true, noticeVersion: '2026-12', noticeText: 'Aviso' },
+        companyCnpj: '12345678000195',
+        signer: {
+          fullName: 'Paciente Teste',
+          cpf: '12345678901',
+          birthDate: '12345678901',
         },
         answersConfirmed: true,
       }),

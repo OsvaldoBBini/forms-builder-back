@@ -14,7 +14,6 @@ export interface FormResponseRecord {
   formId: string;
   responseId: string;
   companyCnpj: string;
-  answers: FormResponseAnswer[];
   noticeVersion: string;
   consentAcceptedAt: string;
   signerName: string;
@@ -31,6 +30,14 @@ export interface FormResponseRecord {
   signatureSha256: string;
 }
 
+export type NewFormResponseRecord = Omit<FormResponseRecord, 'PK' | 'SK'>;
+
+export interface FormResponseListItem {
+  responseId: string;
+  formId: string;
+  signedAt: string;
+}
+
 export interface FormResponseSnapshot {
   companyId: string;
   customerId: string;
@@ -38,6 +45,7 @@ export interface FormResponseSnapshot {
   responseId: string;
   form: FormFieldsContent['fields'];
   answers: FormResponseAnswer[];
+  iaAnalysis: string;
   companyCnpj: string;
   consent: {
     noticeVersion: string;
@@ -60,4 +68,21 @@ export interface FormResponseSnapshot {
     signatureKey: string;
     signatureSha256: string;
   };
+}
+
+export interface FormResponseViewDto {
+  responseId: string;
+  formId: string;
+  companyCnpj: string;
+  fields: FormFieldsContent['fields'];
+  answers: FormResponseAnswer[];
+  iaAnalysis: string;
+  consent: FormResponseSnapshot['consent'];
+  signer: Omit<FormResponseSnapshot['signer'], 'signedAt'>;
+  signedAt: string;
+  files: {
+    pdfSha256: string;
+    signatureSha256: string;
+  };
+  snapshotSha256: string;
 }
