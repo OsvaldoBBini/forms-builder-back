@@ -22,14 +22,14 @@ export const submitResponseSchema = z.object({
     accepted: z.literal(true),
     noticeVersion: z.string().min(1).max(100),
     noticeText: z.string().min(1).max(10000),
-  }),
-  companyCnpj: z.string().regex(/^\d{14}$/, { message: 'CNPJ must be 14 digits long.' }),
+  }).optional(),
+  companyCnpj: z.string().regex(/^\d{14}$/, { message: 'CNPJ must be 14 digits long.' }).optional(),
   signer: z.object({
     fullName: z.string().trim().min(1).max(200),
     cpf: z.string().regex(/^\d{11}$/, { message: 'CPF must be 11 digits long.' }),
     birthDate: z.string().min(1).max(10),
-  }),
-  answersConfirmed: z.literal(true),
+  }).optional(),
+  answersConfirmed: z.literal(true).optional(),
 });
 
 export const submitResponsePathSchema = z.object({

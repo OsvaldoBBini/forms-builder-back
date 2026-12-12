@@ -13,6 +13,7 @@ const {
   },
   mockPresignedUploadGateway: {
     bucketName: 'test-bucket',
+    getJsonFile: vi.fn(),
     createPresignedUploadUrl: vi.fn(),
   },
   mockAuthorizeFormAccess: vi.fn(),
@@ -23,7 +24,7 @@ vi.mock('../../../adapters/database/index.js', () => ({
 }));
 
 vi.mock('../../../adapters/fileStore/index.js', () => ({
-  presignedUploadGateway: mockPresignedUploadGateway,
+  formResponseFileStoreGateway: mockPresignedUploadGateway,
 }));
 
 vi.mock('../../../utils/authorization/resourceAuthorization.js', () => ({
@@ -45,6 +46,15 @@ describe('request response upload URLs handler', () => {
     mockDatabaseGateway.get.mockResolvedValue({
       companyId: 'company-123',
       customerId: 'customer-456',
+    });
+    mockPresignedUploadGateway.getJsonFile.mockResolvedValue({
+      fields: [{
+        fieldId: 'signature',
+        label: 'Assinatura',
+        fieldType: 'signature',
+        aiAnalysis: { shouldAnalyse: false },
+      }],
+      aiPrompt: { prompt: '', enabled: false },
     });
     mockPresignedUploadGateway.createPresignedUploadUrl
       .mockResolvedValueOnce('https://s3.test/pdf')
@@ -69,6 +79,7 @@ describe('request response upload URLs handler', () => {
       'COMPANY#company-123#CUSTOMERS',
       'CUSTOMER#customer-456',
     );
+    expect(JSON.parse(response.body).data.uploads.signature.url).toBe('https://s3.test/signature');
   });
 
   it('returns a validation error when customerId is missing', async () => {

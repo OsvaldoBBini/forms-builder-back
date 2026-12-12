@@ -29,12 +29,20 @@ describe('SubmitResponseUseCase', () => {
       customerId: 'customer-456',
     });
     fileStoreGateway.getJsonFile.mockResolvedValue({
-      fields: [{
-        fieldId: 'field-1',
-        label: 'Como está se sentindo?',
-        fieldType: 'shortAnswer',
-        aiAnalysis: { shouldAnalyse: false },
-      }],
+      fields: [
+        {
+          fieldId: 'field-1',
+          label: 'Como está se sentindo?',
+          fieldType: 'shortAnswer',
+          aiAnalysis: { shouldAnalyse: false },
+        },
+        {
+          fieldId: 'signature',
+          label: 'Assinatura',
+          fieldType: 'signature',
+          aiAnalysis: { shouldAnalyse: false },
+        },
+      ],
       aiPrompt: { prompt: '', enabled: false },
     });
     fileStoreGateway.getObjectMetadata.mockImplementation(async (key: string) => ({
@@ -108,7 +116,10 @@ describe('SubmitResponseUseCase', () => {
     const [snapshotKey, snapshotContent] = snapshotCall;
     expect(snapshotKey).toContain('/final/');
     expect(JSON.parse(snapshotContent)).toMatchObject({
-      form: [{ fieldId: 'field-1', label: 'Como está se sentindo?' }],
+      form: [
+        { fieldId: 'field-1', label: 'Como está se sentindo?' },
+        { fieldId: 'signature', label: 'Assinatura' },
+      ],
       answers: [{ fieldId: 'field-1', answer: 'Bem' }],
       iaAnalysis: 'Considerações adicionais da análise',
       companyCnpj: '12345678000195',
@@ -250,5 +261,52 @@ describe('SubmitResponseUseCase', () => {
     });
 
     expect(responseRepository.store).toHaveBeenCalledOnce();
+  });
+
+  it('stores a response without consent or signature when the form has no signature field', async () => {
+    fileStoreGateway.getJsonFile.mockResolvedValue({
+      fields: [{
+        fieldId: 'field-1',
+        label: 'Como está se sentindo?',
+        fieldType: 'shortAnswer',
+        aiAnalysis: { shouldAnalyse: false },
+      }],
+      aiPrompt: { prompt: '', enabled: false },
+    });
+    const useCase = new SubmitResponseUseCase(
+      responseRepository as any,
+      customerRepository as any,
+      fileStoreGateway as any,
+      () => new Date('2026-12-12T15:00:00.000Z'),
+    );
+
+    const result = await useCase.execute({
+      companyId: 'company-123',
+      customerId: 'customer-456',
+      formId: 'form-789',
+      responseId: '5b2bf65d-690f-41c5-862a-3ca80a5c7621',
+      operatorUserId: 'operator-123',
+      iaAnalysis: '',
+      answers: [{ fieldId: 'field-1', answer: 'Bem' }],
+    });
+
+    expect(result).not.toHaveProperty('signatureSha256');
+    expect(fileStoreGateway.getObjectMetadata).toHaveBeenCalledOnce();
+    expect(fileStoreGateway.getObjectMetadata).toHaveBeenCalledWith(
+      expect.stringMatching(/\/signed\.pdf$/),
+    );
+    expect(fileStoreGateway.storeBinaryFile).toHaveBeenCalledOnce();
+    const storedRecord = responseRepository.store.mock.calls[0]?.[0];
+    expect(storedRecord).not.toHaveProperty('signatureKey');
+    expect(storedRecord).not.toHaveProperty('consentAcceptedAt');
+    expect(storedRecord).not.toHaveProperty('signerName');
+
+    const snapshotCall = fileStoreGateway.storeJsonFile.mock.calls[0];
+    expect(snapshotCall).toBeDefined();
+    if (!snapshotCall) throw new Error('Expected the response snapshot to be stored');
+    const snapshot = JSON.parse(snapshotCall[1]);
+    expect(snapshot).not.toHaveProperty('consent');
+    expect(snapshot).not.toHaveProperty('signer');
+    expect(snapshot.files).not.toHaveProperty('signatureKey');
   });
 });

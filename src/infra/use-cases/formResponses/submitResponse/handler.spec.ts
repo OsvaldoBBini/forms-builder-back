@@ -52,6 +52,11 @@ describe('submit response handler', () => {
         label: 'Como está?',
         fieldType: 'shortAnswer',
         aiAnalysis: { shouldAnalyse: false },
+      }, {
+        fieldId: 'signature',
+        label: 'Assinatura',
+        fieldType: 'signature',
+        aiAnalysis: { shouldAnalyse: false },
       }],
       aiPrompt: { prompt: '', enabled: false },
     });
@@ -179,5 +184,43 @@ describe('submit response handler', () => {
 
     expect(response.statusCode).toBe(422);
     expect(mockDatabaseGateway.putIfAbsent).not.toHaveBeenCalled();
+  });
+
+  it('accepts and stores a response without consent or signature when the form has no signature field', async () => {
+    mockFileStoreGateway.getJsonFile.mockResolvedValue({
+      fields: [{
+        fieldId: 'field-1',
+        label: 'Como está?',
+        fieldType: 'shortAnswer',
+        aiAnalysis: { shouldAnalyse: false },
+      }],
+      aiPrompt: { prompt: '', enabled: false },
+    });
+    const event = {
+      pathParameters: {
+        companyId: 'company-123',
+        customerId: 'customer-456',
+        formId: 'form-789',
+      },
+      requestContext: { authorizer: { jwt: { claims: { sub: 'operator-123' } } } },
+      body: JSON.stringify({
+        responseId: '5b2bf65d-690f-41c5-862a-3ca80a5c7621',
+        answers: [{ fieldId: 'field-1', answer: 'Bem' }],
+      }),
+    } as unknown as APIGatewayProxyEvent;
+
+    const response = await handler(event, {} as Context);
+
+    expect(response.statusCode).toBe(201);
+    expect(mockDatabaseGateway.putIfAbsent).toHaveBeenCalledWith(expect.not.objectContaining({
+      signatureKey: expect.anything(),
+      noticeVersion: expect.anything(),
+      signerName: expect.anything(),
+    }));
+    expect(mockFileStoreGateway.getObjectMetadata).toHaveBeenCalledOnce();
+    const snapshotCall = mockFileStoreGateway.storeJsonFile.mock.calls[0];
+    expect(snapshotCall).toBeDefined();
+    if (!snapshotCall) throw new Error('Expected the response snapshot to be stored');
+    expect(JSON.parse(snapshotCall[1])).not.toHaveProperty('consent');
   });
 });

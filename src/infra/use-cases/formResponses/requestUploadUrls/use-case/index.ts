@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import type { PresignedUploadGatewayInterface } from '../../../../adapters/fileStore/index.js';
+import type {
+  FormResponseFileStoreGatewayInterface,
+} from '../../../../adapters/fileStore/index.js';
 import type { CustomerRepositoryInterface } from '../../../../domain/entities/customer/customerRepository.js';
-import { ResourceNotFoundError } from '../../../../../errors/errorManager.js';
+import { RequestValidationError, ResourceNotFoundError } from '../../../../../errors/errorManager.js';
+import { formFieldsContentSchema } from '../../../../domain/entities/form/formContent.js';
 
 const uploadUrlExpirationSeconds = 300;
 
 export class RequestUploadUrlsUseCase {
   constructor(
-    private readonly fileStoreGateway: PresignedUploadGatewayInterface,
+    private readonly fileStoreGateway: FormResponseFileStoreGatewayInterface,
     private readonly customerRepository: CustomerRepositoryInterface,
   ) {}
 
@@ -21,22 +24,34 @@ export class RequestUploadUrlsUseCase {
       throw new ResourceNotFoundError('Customer not found');
     }
 
+    const formKey = `${this.fileStoreGateway.bucketName}/${companyId}/fields/${formId}/fields.json`;
+    const formContent = await this.fileStoreGateway.getJsonFile<unknown>(formKey);
+    if (!formContent) {
+      throw new ResourceNotFoundError('Form fields were not found');
+    }
+
+    const parsedForm = formFieldsContentSchema.safeParse(formContent);
+    if (!parsedForm.success) {
+      throw new RequestValidationError('Form fields are invalid');
+    }
+
+    const hasSignatureField = parsedForm.data.fields.some((field) => field.fieldType === 'signature');
     const responseId = randomUUID();
     const keyPrefix = `${this.fileStoreGateway.bucketName}/responses/${companyId}/${customerId}/${formId}/${responseId}`;
     const pdfKey = `${keyPrefix}/signed.pdf`;
-    const signatureKey = `${keyPrefix}/signature.png`;
-
     const [pdfUrl, signatureUrl] = await Promise.all([
       this.fileStoreGateway.createPresignedUploadUrl(
         pdfKey,
         'application/pdf',
         uploadUrlExpirationSeconds,
       ),
-      this.fileStoreGateway.createPresignedUploadUrl(
-        signatureKey,
-        'image/png',
-        uploadUrlExpirationSeconds,
-      ),
+      hasSignatureField
+        ? this.fileStoreGateway.createPresignedUploadUrl(
+          `${keyPrefix}/signature.png`,
+          'image/png',
+          uploadUrlExpirationSeconds,
+        )
+        : Promise.resolve(undefined),
     ]);
 
     return {
@@ -44,7 +59,7 @@ export class RequestUploadUrlsUseCase {
       expiresIn: uploadUrlExpirationSeconds,
       uploads: {
         pdf: { url: pdfUrl, contentType: 'application/pdf' },
-        signature: { url: signatureUrl, contentType: 'image/png' },
+        ...(signatureUrl ? { signature: { url: signatureUrl, contentType: 'image/png' } } : {}),
       },
     };
   }

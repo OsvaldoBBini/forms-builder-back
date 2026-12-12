@@ -53,23 +53,39 @@ export class SubmitResponseUseCase {
     }
 
     this.validateAnswers(parsedForm.data.fields, input.answers);
+    const hasSignatureField = parsedForm.data.fields.some((field) => field.fieldType === 'signature');
+    let signingData: {
+      companyCnpj: string;
+      consent: NonNullable<SubmitResponseInput['consent']>;
+      signer: NonNullable<SubmitResponseInput['signer']>;
+    } | undefined;
+    if (hasSignatureField) {
+      const { companyCnpj, consent, signer, answersConfirmed } = input;
+      if (!companyCnpj || !consent || !signer || !answersConfirmed) {
+        throw new RequestValidationError(
+          'Consent, signer details, company CNPJ and answer confirmation are required for forms with a signature field',
+        );
+      }
+      signingData = { companyCnpj, consent, signer };
+    }
 
     const uploadPrefix = `${this.fileStoreGateway.bucketName}/responses/${input.companyId}/${input.customerId}/${input.formId}/${input.responseId}`;
     const pdfUploadKey = `${uploadPrefix}/signed.pdf`;
     const signatureUploadKey = `${uploadPrefix}/signature.png`;
     const [pdf, signature] = await Promise.all([
       this.readUpload(pdfUploadKey, 'application/pdf', maxPdfSize, pdfHeader, 'PDF'),
-      this.readUpload(signatureUploadKey, 'image/png', maxSignatureSize, pngHeader, 'signature PNG'),
+      hasSignatureField
+        ? this.readUpload(signatureUploadKey, 'image/png', maxSignatureSize, pngHeader, 'signature PNG')
+        : Promise.resolve(undefined),
     ]);
 
     const signedAt = this.now().toISOString();
     const finalizationId = randomUUID();
     const finalPrefix = `${uploadPrefix}/final/${finalizationId}`;
     const pdfKey = `${finalPrefix}/signed.pdf`;
-    const signatureKey = `${finalPrefix}/signature.png`;
     const snapshotKey = `${finalPrefix}/snapshot.json`;
     const pdfSha256 = sha256(pdf);
-    const signatureSha256 = sha256(signature);
+    const signatureSha256 = signature ? sha256(signature) : undefined;
 
     const snapshot: FormResponseSnapshot = {
       companyId: input.companyId,
@@ -79,31 +95,48 @@ export class SubmitResponseUseCase {
       form: parsedForm.data.fields,
       answers: input.answers,
       iaAnalysis: input.iaAnalysis,
-      companyCnpj: input.companyCnpj,
-      consent: {
-        noticeVersion: input.consent.noticeVersion,
-        noticeText: input.consent.noticeText,
-        accepted: true,
-        acceptedAt: signedAt,
+      ...(signingData
+        ? {
+          companyCnpj: signingData.companyCnpj,
+          consent: {
+            noticeVersion: signingData.consent.noticeVersion,
+            noticeText: signingData.consent.noticeText,
+            accepted: true as const,
+            acceptedAt: signedAt,
+          },
+          signer: {
+            fullName: signingData.signer.fullName,
+            cpf: signingData.signer.cpf,
+            birthDate: signingData.signer.birthDate,
+            answersConfirmed: true as const,
+            answersConfirmedAt: signedAt,
+            signedAt,
+            operatorUserId: input.operatorUserId,
+          },
+        }
+        : {}),
+      files: {
+        pdfKey,
+        pdfSha256,
+        ...(signature && signatureSha256
+          ? {
+            signatureKey: `${finalPrefix}/signature.png`,
+            signatureSha256,
+          }
+          : {}),
       },
-      signer: {
-        fullName: input.signer.fullName,
-        cpf: input.signer.cpf,
-        birthDate: input.signer.birthDate,
-        answersConfirmed: true,
-        answersConfirmedAt: signedAt,
-        signedAt,
-        operatorUserId: input.operatorUserId,
-      },
-      files: { pdfKey, pdfSha256, signatureKey, signatureSha256 },
     };
     const snapshotContent = JSON.stringify(snapshot);
     const snapshotSha256 = sha256(snapshotContent);
 
-    await Promise.all([
-      this.fileStoreGateway.storeBinaryFile(pdfKey, pdf, 'application/pdf'),
-      this.fileStoreGateway.storeBinaryFile(signatureKey, signature, 'image/png'),
-    ]);
+    await this.fileStoreGateway.storeBinaryFile(pdfKey, pdf, 'application/pdf');
+    if (signature) {
+      await this.fileStoreGateway.storeBinaryFile(
+        `${finalPrefix}/signature.png`,
+        signature,
+        'image/png',
+      );
+    }
     await this.fileStoreGateway.storeJsonFile(snapshotKey, snapshotContent);
 
     const record: NewFormResponseRecord = {
@@ -112,21 +145,29 @@ export class SubmitResponseUseCase {
       customerId: input.customerId,
       formId: input.formId,
       responseId: input.responseId,
-      companyCnpj: input.companyCnpj,
-      noticeVersion: input.consent.noticeVersion,
-      consentAcceptedAt: signedAt,
-      signerName: input.signer.fullName,
-      signerCpf: input.signer.cpf,
-      signerBirthDate: input.signer.birthDate,
-      answersConfirmedAt: signedAt,
       signedAt,
       operatorUserId: input.operatorUserId,
       snapshotKey,
       snapshotSha256,
       pdfKey,
       pdfSha256,
-      signatureKey,
-      signatureSha256,
+      ...(signingData
+        ? {
+          companyCnpj: signingData.companyCnpj,
+          noticeVersion: signingData.consent.noticeVersion,
+          consentAcceptedAt: signedAt,
+          signerName: signingData.signer.fullName,
+          signerCpf: signingData.signer.cpf,
+          signerBirthDate: signingData.signer.birthDate,
+          answersConfirmedAt: signedAt,
+        }
+        : {}),
+      ...(signature && signatureSha256
+        ? {
+          signatureKey: `${finalPrefix}/signature.png`,
+          signatureSha256,
+        }
+        : {}),
     };
     await this.responseRepository.store(record);
 
@@ -135,7 +176,7 @@ export class SubmitResponseUseCase {
       signedAt,
       snapshotSha256,
       pdfSha256,
-      signatureSha256,
+      ...(signatureSha256 ? { signatureSha256 } : {}),
     };
   }
 

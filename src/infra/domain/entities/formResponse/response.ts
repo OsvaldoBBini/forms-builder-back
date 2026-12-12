@@ -13,21 +13,21 @@ export interface FormResponseRecord {
   customerId: string;
   formId: string;
   responseId: string;
-  companyCnpj: string;
-  noticeVersion: string;
-  consentAcceptedAt: string;
-  signerName: string;
-  signerCpf: string;
-  signerBirthDate: string;
-  answersConfirmedAt: string;
+  companyCnpj?: string;
+  noticeVersion?: string;
+  consentAcceptedAt?: string;
+  signerName?: string;
+  signerCpf?: string;
+  signerBirthDate?: string;
+  answersConfirmedAt?: string;
   signedAt: string;
   operatorUserId: string;
   snapshotKey: string;
   snapshotSha256: string;
   pdfKey: string;
   pdfSha256: string;
-  signatureKey: string;
-  signatureSha256: string;
+  signatureKey?: string;
+  signatureSha256?: string;
 }
 
 export type NewFormResponseRecord = Omit<FormResponseRecord, 'PK' | 'SK'>;
@@ -46,14 +46,14 @@ export interface FormResponseSnapshot {
   form: FormFieldsContent['fields'];
   answers: FormResponseAnswer[];
   iaAnalysis: string;
-  companyCnpj: string;
-  consent: {
+  companyCnpj?: string;
+  consent?: {
     noticeVersion: string;
     noticeText: string;
     accepted: true;
     acceptedAt: string;
   };
-  signer: {
+  signer?: {
     fullName: string;
     cpf: string;
     birthDate: string;
@@ -65,24 +65,24 @@ export interface FormResponseSnapshot {
   files: {
     pdfKey: string;
     pdfSha256: string;
-    signatureKey: string;
-    signatureSha256: string;
+    signatureKey?: string;
+    signatureSha256?: string;
   };
 }
 
 export interface FormResponseViewDto {
   responseId: string;
   formId: string;
-  companyCnpj: string;
+  companyCnpj?: string;
   fields: FormFieldsContent['fields'];
   answers: FormResponseAnswer[];
   iaAnalysis: string;
-  consent: FormResponseSnapshot['consent'];
-  signer: Omit<FormResponseSnapshot['signer'], 'signedAt'>;
+  consent?: FormResponseSnapshot['consent'];
+  signer?: Omit<NonNullable<FormResponseSnapshot['signer']>, 'signedAt'>;
   signedAt: string;
   files: {
     pdfSha256: string;
-    signatureSha256: string;
+    signatureSha256?: string;
   };
   snapshotSha256: string;
 }

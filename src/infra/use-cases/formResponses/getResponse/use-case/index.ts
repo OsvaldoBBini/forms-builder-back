@@ -31,23 +31,29 @@ export class GetFormResponseUseCase {
     const result: FormResponseViewDto = {
       responseId: snapshot.responseId,
       formId: snapshot.formId,
-      companyCnpj: snapshot.companyCnpj,
       fields: snapshot.form,
       answers: snapshot.answers,
       iaAnalysis: snapshot.iaAnalysis,
-      consent: snapshot.consent,
-      signer: {
-        fullName: snapshot.signer.fullName,
-        cpf: snapshot.signer.cpf,
-        birthDate: snapshot.signer.birthDate,
-        answersConfirmed: snapshot.signer.answersConfirmed,
-        answersConfirmedAt: snapshot.signer.answersConfirmedAt,
-        operatorUserId: snapshot.signer.operatorUserId,
-      },
-      signedAt: snapshot.signer.signedAt,
+      ...(snapshot.companyCnpj ? { companyCnpj: snapshot.companyCnpj } : {}),
+      ...(snapshot.consent ? { consent: snapshot.consent } : {}),
+      ...(snapshot.signer
+        ? {
+          signer: {
+            fullName: snapshot.signer.fullName,
+            cpf: snapshot.signer.cpf,
+            birthDate: snapshot.signer.birthDate,
+            answersConfirmed: snapshot.signer.answersConfirmed,
+            answersConfirmedAt: snapshot.signer.answersConfirmedAt,
+            operatorUserId: snapshot.signer.operatorUserId,
+          },
+          signedAt: snapshot.signer.signedAt,
+        }
+        : { signedAt: response.signedAt }),
       files: {
         pdfSha256: snapshot.files.pdfSha256,
-        signatureSha256: snapshot.files.signatureSha256,
+        ...(snapshot.files.signatureSha256
+          ? { signatureSha256: snapshot.files.signatureSha256 }
+          : {}),
       },
       snapshotSha256: response.snapshotSha256,
     };

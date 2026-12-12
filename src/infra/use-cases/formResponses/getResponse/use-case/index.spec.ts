@@ -84,4 +84,39 @@ describe('GetFormResponseUseCase', () => {
     })).rejects.toBeInstanceOf(ResourceNotFoundError);
     expect(fileStoreGateway.getJsonFile).not.toHaveBeenCalled();
   });
+
+  it('returns response metadata without consent or signer information for unsigned forms', async () => {
+    const response = {
+      responseId: 'response-123',
+      snapshotKey: 'responses/customer/response/final/snapshot.json',
+      snapshotSha256: 'snapshot-hash',
+      signedAt: '2026-12-12T15:00:00.000Z',
+    };
+    const snapshot = {
+      responseId: 'response-123',
+      formId: 'form-789',
+      form: [{ fieldId: 'q1', label: 'Pergunta', fieldType: 'shortAnswer' }],
+      answers: [{ fieldId: 'q1', answer: 'answer' }],
+      iaAnalysis: '',
+      files: { pdfKey: 'private/path/response.pdf', pdfSha256: 'pdf-hash' },
+    };
+    const responseRepository = { get: vi.fn().mockResolvedValue(response) };
+    const fileStoreGateway = { getJsonFile: vi.fn().mockResolvedValue(snapshot) };
+    const useCase = new GetFormResponseUseCase(responseRepository as any, fileStoreGateway as any);
+
+    await expect(useCase.execute({
+      companyId: 'company-123',
+      customerId: 'customer-456',
+      responseId: 'response-123',
+    })).resolves.toEqual({
+      responseId: 'response-123',
+      formId: 'form-789',
+      fields: snapshot.form,
+      answers: snapshot.answers,
+      iaAnalysis: '',
+      signedAt: '2026-12-12T15:00:00.000Z',
+      files: { pdfSha256: 'pdf-hash' },
+      snapshotSha256: 'snapshot-hash',
+    });
+  });
 });
