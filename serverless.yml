@@ -72,6 +72,19 @@ build:
 
 functions:
   
+  delete-customer-data-service:
+    handler: src/infra/use-cases/customers/deleteCustomerData/handler.handler
+    events:
+      - stream:
+          type: dynamodb
+          arn: !GetAtt FormsBuilderTable.StreamArn
+          startingPosition: LATEST
+          batchSize: 10
+          maximumRetryAttempts: 3
+          bisectBatchOnFunctionError: true
+    environment:
+      FIELDS_BUCKET: !Ref S3Bucket
+
   # Authentication
   sign-up-service:
     handler: src/infra/use-cases/auth/signUp/signUp.handler
@@ -349,6 +362,8 @@ resources:
       Properties:
         TableName: FormsBuilderTable
         BillingMode: PAY_PER_REQUEST
+        StreamSpecification:
+          StreamViewType: OLD_IMAGE
         PointInTimeRecoverySpecification:
           PointInTimeRecoveryEnabled: true
           

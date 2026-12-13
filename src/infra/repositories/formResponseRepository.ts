@@ -51,4 +51,27 @@ export class FormResponseRepository implements FormResponseRepositoryInterface {
       throw new DatabaseError(String(error));
     }
   }
+
+  async listRecords(companyId: string, customerId: string): Promise<FormResponseRecord[]> {
+    try {
+      return await this.databaseGateway.query<FormResponseRecord>({
+        partitionKey: `COMPANY#${companyId}#CUSTOMER#${customerId}#RESPONSES`,
+        sortKey: 'RESPONSE#',
+        filterType: 'begins_with',
+      });
+    } catch (error) {
+      throw new DatabaseError(String(error));
+    }
+  }
+
+  async delete(companyId: string, customerId: string, responseId: string): Promise<void> {
+    try {
+      await this.databaseGateway.delete({
+        pk: `COMPANY#${companyId}#CUSTOMER#${customerId}#RESPONSES`,
+        sk: `RESPONSE#${responseId}`,
+      });
+    } catch (error) {
+      throw new DatabaseError(String(error));
+    }
+  }
 }
