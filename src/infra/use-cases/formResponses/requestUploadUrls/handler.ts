@@ -1,6 +1,6 @@
 import z from 'zod';
 import { databaseGateway } from '../../../adapters/database/index.js';
-import { CustomerRepository } from '../../customers/repository/customerRepository.js';
+import { CustomerRepository } from '../../../repositories/customerRepository.js';
 import { formResponseFileStoreGateway } from '../../../adapters/fileStore/index.js';
 import { authorizeFormAccess } from '../../../utils/authorization/resourceAuthorization.js';
 import { functionWrapper } from '../../../utils/functionWrapper.js';

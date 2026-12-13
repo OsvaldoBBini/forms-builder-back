@@ -9,7 +9,7 @@ const { mockCompanyRepository } = vi.hoisted(() => ({
   }
 }));
 
-vi.mock('../repository/companyRepository', () => ({
+vi.mock('../../../repositories/companyRepository', () => ({
   CompanyRepository: vi.fn().mockImplementation(() => mockCompanyRepository),
 }));
 

@@ -1,4 +1,4 @@
-import { FormsRepository } from '../repository/formsRepository.js';
+import { FormsRepository } from '../../../repositories/formsRepository.js';
 import { GetFormsUseCase } from './use-case/index.js';
 import { functionWrapper } from '../../../utils/functionWrapper.js';
 import { databaseGateway } from '../../../adapters/database/index.js';

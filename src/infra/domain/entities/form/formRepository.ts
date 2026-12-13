@@ -5,4 +5,5 @@ export interface FormRepositoryInterface {
   getFormByCompanyIdAndFormId(companyId: string, formId: string): Promise<FormDomainInterface | null>;
   updateForm(formData: FormUpdateInterface): Promise<void>;
   storeForm(formData: FormInterface): Promise<void>;
+  deleteForm(companyId: string, formId: string): Promise<void>;
 }

@@ -18,7 +18,7 @@ const { mockFormsRepository, mockDatabaseGateway, mockAuthorizeFormAccess } = vi
   mockAuthorizeFormAccess: vi.fn(),
 }));
 
-vi.mock('../repository/formsRepository', () => ({
+vi.mock('../../../repositories/formsRepository', () => ({
   FormsRepository: vi.fn().mockImplementation(() => mockFormsRepository),
 }));
 

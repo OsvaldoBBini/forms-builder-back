@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FormsRepository } from './formsRepository.js';
-import type { FormInterface } from '../../../domain/entities/form/form.js';
+import type { FormInterface } from '../domain/entities/form/form.js';
 
 describe('FormsRepository', () => {
   const companyId = 'company-123';
@@ -9,6 +9,7 @@ describe('FormsRepository', () => {
     get: vi.fn(),
     put: vi.fn(),
     update: vi.fn(),
+    delete: vi.fn(),
   };
 
   let repository: FormsRepository;
@@ -124,6 +125,16 @@ describe('FormsRepository', () => {
       { pk: `COMPANY#${companyId}#FORMS`, sk: `FORM#${formData.formId}` },
       { ...formData }
     );
+  });
+
+  it('should delete form successfully', async () => {
+    mockDbGateway.delete.mockResolvedValueOnce(undefined);
+
+    await expect(repository.deleteForm(companyId, 'form-123')).resolves.toBeUndefined();
+    expect(mockDbGateway.delete).toHaveBeenCalledWith({
+      pk: `COMPANY#${companyId}#FORMS`,
+      sk: 'FORM#form-123',
+    });
   });
 
   it('should wrap query errors in DatabaseError', async () => {

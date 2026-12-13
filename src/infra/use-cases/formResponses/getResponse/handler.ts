@@ -1,11 +1,11 @@
 import z from 'zod';
 import { databaseGateway } from '../../../adapters/database/index.js';
 import { formResponseFileStoreGateway } from '../../../adapters/fileStore/index.js';
-import { CustomerRepository } from '../../customers/repository/customerRepository.js';
+import { CustomerRepository } from '../../../repositories/customerRepository.js';
 import { authorizeCompanyAccess } from '../../../utils/authorization/resourceAuthorization.js';
 import { functionWrapper } from '../../../utils/functionWrapper.js';
 import { ResourceNotFoundError } from '../../../../errors/errorManager.js';
-import { FormResponseRepository } from '../repository/index.js';
+import { FormResponseRepository } from '../../../repositories/formResponseRepository.js';
 import { GetFormResponseUseCase } from './use-case/index.js';
 
 const pathSchema = z.object({

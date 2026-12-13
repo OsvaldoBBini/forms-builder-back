@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FormResponseRepository } from './index.js';
+import { FormResponseRepository } from './formResponseRepository.js';
 
 describe('FormResponseRepository', () => {
   const databaseGateway = {

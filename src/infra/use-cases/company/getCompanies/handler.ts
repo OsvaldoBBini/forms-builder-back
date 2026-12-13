@@ -1,4 +1,4 @@
-import { CompanyRepository } from '../repository/companyRepository.js';
+import { CompanyRepository } from '../../../repositories/companyRepository.js';
 import { GetCompaniesUseCase } from './use-case/index.js';
 
 import { functionWrapper } from '../../../utils/functionWrapper.js';

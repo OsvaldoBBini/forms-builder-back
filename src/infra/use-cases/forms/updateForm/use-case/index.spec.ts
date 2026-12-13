@@ -7,6 +7,7 @@ describe('UpdateFormUseCase', () => {
     getFormByCompanyIdAndFormId: vi.fn(),
     storeForm: vi.fn(),
     updateForm: vi.fn(),
+    deleteForm: vi.fn(),
   };
 
   beforeEach(() => {

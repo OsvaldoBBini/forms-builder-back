@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CompanyRepository } from './companyRepository.js';
-import type { CompanyInterfaceCreate, CompanyUpdateCommand } from '../../../domain/entities/company/company.js';
+import type { CompanyInterfaceCreate, CompanyUpdateCommand } from '../domain/entities/company/company.js';
 
 describe('CompanyRepository', () => {
   const mockUserId = 'user123';

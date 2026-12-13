@@ -1,8 +1,8 @@
-import type { IDatabaseGateway } from '../../../adapters/database/index.js';
-import type { FormRepositoryInterface } from '../../../domain/entities/form/formRepository.js';
-import { DatabaseError } from '../../../../errors/errorManager.js';
-import type { FormDomainInterface, FormInterface, FormPersistenceInterface, FormUpdateInterface } from '../../../domain/entities/form/form.js';
-import { formatDate } from '../../../utils/formatDate.js';
+import type { IDatabaseGateway } from '../adapters/database/index.js';
+import type { FormRepositoryInterface } from '../domain/entities/form/formRepository.js';
+import { DatabaseError } from '../../errors/errorManager.js';
+import type { FormDomainInterface, FormInterface, FormPersistenceInterface, FormUpdateInterface } from '../domain/entities/form/form.js';
+import { formatDate } from '../utils/formatDate.js';
 
 export class FormsRepository implements FormRepositoryInterface {
   private dbGateway: IDatabaseGateway;
@@ -16,7 +16,8 @@ export class FormsRepository implements FormRepositoryInterface {
       companyId: persistenceData.companyId,
       formId: persistenceData.formId,
       formName: persistenceData.formName,
-      createdAt: persistenceData.createdAt
+      createdAt: persistenceData.createdAt,
+      fieldsAddress: persistenceData.fieldsAddress,
     };
   }
 
@@ -71,6 +72,17 @@ export class FormsRepository implements FormRepositoryInterface {
         },
         { ...formData }
       );
+    } catch (e) {
+      throw new DatabaseError(String(e));
+    }
+  }
+
+  async deleteForm(companyId: string, formId: string): Promise<void> {
+    try {
+      await this.dbGateway.delete({
+        pk: `COMPANY#${companyId}#FORMS`,
+        sk: `FORM#${formId}`,
+      });
     } catch (e) {
       throw new DatabaseError(String(e));
     }

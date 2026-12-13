@@ -15,7 +15,7 @@ const { mockFormsRepository, mockFileStoreGateway } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../repository/formsRepository', () => ({
+vi.mock('../../../repositories/formsRepository', () => ({
   FormsRepository: vi.fn().mockImplementation(() => mockFormsRepository),
 }));
 

@@ -1,11 +1,11 @@
-import type { IDatabaseGateway } from '../../../adapters/database/index.js';
-import type { FormResponseRepositoryInterface } from '../../../domain/entities/formResponse/formResponseRepository.js';
+import type { IDatabaseGateway } from '../adapters/database/index.js';
+import type { FormResponseRepositoryInterface } from '../domain/entities/formResponse/formResponseRepository.js';
 import type {
   FormResponseListItem,
   FormResponseRecord,
   NewFormResponseRecord,
-} from '../../../domain/entities/formResponse/response.js';
-import { DatabaseError } from '../../../../errors/errorManager.js';
+} from '../domain/entities/formResponse/response.js';
+import { DatabaseError } from '../../errors/errorManager.js';
 
 export class FormResponseRepository implements FormResponseRepositoryInterface {
   constructor(private readonly databaseGateway: IDatabaseGateway) {}

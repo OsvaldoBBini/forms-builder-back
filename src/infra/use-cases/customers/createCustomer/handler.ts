@@ -1,5 +1,5 @@
 import z from 'zod';
-import { CustomerRepository } from '../repository/customerRepository.js';
+import { CustomerRepository } from '../../../repositories/customerRepository.js';
 import { CreateCustomerUseCase } from './use-case/index.js';
 import { functionWrapper } from '../../../utils/functionWrapper.js';
 import { databaseGateway } from '../../../adapters/database/index.js';

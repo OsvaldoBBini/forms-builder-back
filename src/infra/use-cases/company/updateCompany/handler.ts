@@ -1,5 +1,5 @@
 import z from 'zod';
-import { CompanyRepository } from '../repository/companyRepository.js';
+import { CompanyRepository } from '../../../repositories/companyRepository.js';
 import { UpdateCompanyUseCase } from './use-case/updateCompanyUseCase.js';
 import { functionWrapper } from '../../../utils/functionWrapper.js';
 import { databaseGateway } from '../../../adapters/database/index.js';

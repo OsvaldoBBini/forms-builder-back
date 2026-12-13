@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CustomerRepository } from './customerRepository.js';
-import type { CustomerInterface } from '../../../domain/entities/customer/customer.js';
+import type { CustomerInterface } from '../domain/entities/customer/customer.js';
 
 describe('CustomerRepository', () => {
   const mockDbGateway = {
@@ -8,6 +8,7 @@ describe('CustomerRepository', () => {
     get: vi.fn(),
     put: vi.fn(),
     update: vi.fn(),
+    delete: vi.fn(),
   };
 
   let repository: CustomerRepository;
@@ -150,6 +151,16 @@ describe('CustomerRepository', () => {
       { pk: `COMPANY#${companyId}#CUSTOMERS`, sk: `CUSTOMER#${customerId}` },
       { ...customerData }
     );
+  });
+
+  it('should delete customer successfully', async () => {
+    mockDbGateway.delete.mockResolvedValueOnce(undefined);
+
+    await expect(repository.deleteCustomer('company-123', 'customer-12345')).resolves.toBeUndefined();
+    expect(mockDbGateway.delete).toHaveBeenCalledWith({
+      pk: 'COMPANY#company-123#CUSTOMERS',
+      sk: 'CUSTOMER#customer-12345',
+    });
   });
 
   it('should wrap database errors when storing customer', async () => {

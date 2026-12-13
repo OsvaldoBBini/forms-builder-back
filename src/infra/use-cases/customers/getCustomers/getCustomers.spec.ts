@@ -12,7 +12,7 @@ const { mockCustomerRepository, mockAuthorizeCompanyAccess } = vi.hoisted(() => 
   mockAuthorizeCompanyAccess: vi.fn(),
 }));
 
-vi.mock('../repository/customerRepository', () => ({
+vi.mock('../../../repositories/customerRepository', () => ({
   CustomerRepository: vi.fn().mockImplementation(() => mockCustomerRepository),
 }));
 

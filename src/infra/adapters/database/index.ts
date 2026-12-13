@@ -7,6 +7,7 @@ export interface DatabaseGatewayInterface<F> {
   put: <T extends Record<string, any>>(item: T) => Promise<void>;
   putIfAbsent: <T extends Record<string, any>>(item: T) => Promise<void>;
   update: <T>(keys: { pk: string; sk?: string }, updateValues: Partial<T>) => Promise<void>;
+  delete: (keys: { pk: string; sk?: string }) => Promise<void>;
   transact: <T extends Record<string, any>>(
     updates?: { keys: { pk: string; sk?: string }; updateValues: Partial<T> }[],
     inserts?: { Item: T }[]

@@ -1,10 +1,10 @@
 import { databaseGateway } from '../../../adapters/database/index.js';
 import { formResponseFileStoreGateway } from '../../../adapters/fileStore/index.js';
-import { CustomerRepository } from '../../customers/repository/customerRepository.js';
+import { CustomerRepository } from '../../../repositories/customerRepository.js';
 import { authorizeFormAccess } from '../../../utils/authorization/resourceAuthorization.js';
 import { functionWrapper } from '../../../utils/functionWrapper.js';
 import { AuthenticationError } from '../../../../errors/errorManager.js';
-import { FormResponseRepository } from '../repository/index.js';
+import { FormResponseRepository } from '../../../repositories/formResponseRepository.js';
 import { submitResponsePathSchema, submitResponseSchema } from './schema.js';
 import { SubmitResponseUseCase } from './use-case/index.js';
 

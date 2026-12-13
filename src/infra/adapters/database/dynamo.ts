@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, GetCommand, QueryCommand, PutCommand, UpdateCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, DeleteCommand, GetCommand, QueryCommand, PutCommand, UpdateCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
 import { type DatabaseGatewayInterface } from './index.js';
 
 type filterType = 'begins_with' | 'contains' | 'equals';
@@ -89,6 +89,15 @@ export class DynamoGateway implements DatabaseGatewayInterface<QueryFilters> {
       UpdateExpression: this.updateExpression(Object.keys(updateValues)),
       ExpressionAttributeNames: this.expressionAttributeNames(Object.keys(updateValues)),
       ExpressionAttributeValues: this.expressionAttributeValues(Object.keys(updateValues), updateValues)
+    });
+
+    await this.dbClient.send(command);
+  }
+
+  public async delete(keys: { pk: string; sk?: string }): Promise<void> {
+    const command = new DeleteCommand({
+      TableName: this.tableName,
+      Key: { PK: keys.pk, SK: keys.sk },
     });
 
     await this.dbClient.send(command);

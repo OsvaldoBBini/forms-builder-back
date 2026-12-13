@@ -9,7 +9,7 @@ export interface FormInterface {
 
 export type FormUpdateInterface = Pick<FormInterface, 'companyId' | 'formId' | 'formName'>;
 
-export interface FormDomainInterface extends Omit<FormInterface, 'fieldsAddress'> {
+export interface FormDomainInterface extends FormInterface {
   formId: string;
   createdAt: string;
 }
