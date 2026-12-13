@@ -20,6 +20,14 @@ provider:
 
         - Effect: Allow
           Action:
+            - dynamodb:GetRecords
+            - dynamodb:GetShardIterator
+            - dynamodb:DescribeStream
+            - dynamodb:ListStreams
+          Resource: "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/FormsBuilderTable/stream/*"
+
+        - Effect: Allow
+          Action:
             - s3:PutObject
             - s3:GetObject
             - s3:DeleteObject
