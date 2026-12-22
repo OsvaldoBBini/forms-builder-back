@@ -32,7 +32,7 @@ provider:
             - s3:PutObject
             - s3:GetObject
             - s3:DeleteObject
-          Resource: "arn:aws:s3:::forms-builder-fields-bucket/*"
+          Resource: "arn:aws:s3:::forms-builder-fields-${self:provider.stage}-bucket/*"
 
         - Effect: Allow
           Action:
