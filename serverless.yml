@@ -58,7 +58,7 @@ provider:
           - !Ref FormsBuilderUserPoolClient
     cors:
       allowedOrigins:
-        - http://localhost:5173
+        - https://d2hf6pfrsaas2n.cloudfront.net
       allowedMethods:
         - GET
         - POST
