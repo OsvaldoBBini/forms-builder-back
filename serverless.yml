@@ -365,6 +365,19 @@ resources:
       Type: AWS::S3::Bucket
       Properties:
         BucketName: forms-builder-fields-${self:provider.stage}-bucket
+        CorsConfiguration:
+          CorsRules:
+            - AllowedHeaders:
+                - '*'
+              AllowedMethods:
+                - PUT
+                - GET
+                - HEAD
+              AllowedOrigins:
+                - https://d2hf6pfrsaas2n.cloudfront.net
+              ExposedHeaders:
+                - ETag
+              MaxAge: 3000
 
     FormsBuilderTable:
       Type: AWS::DynamoDB::Table
