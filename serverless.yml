@@ -3,6 +3,7 @@ service: formsbuilder
 
 provider:
   name: aws
+  stage: ${opt:stage, 'dev'}
   runtime: nodejs24.x
   architecture: arm64
   memorySize: 128
@@ -363,7 +364,7 @@ resources:
     S3Bucket:
       Type: AWS::S3::Bucket
       Properties:
-        BucketName: forms-builder-fields-bucket
+        BucketName: forms-builder-fields-${self:provider.stage}-bucket
 
     FormsBuilderTable:
       Type: AWS::DynamoDB::Table
